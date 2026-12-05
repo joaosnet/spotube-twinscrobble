@@ -1,0 +1,20 @@
+# Web
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+web/blob-report/
+*.tmp.mjs
+
+# Plugin (see also plugin/.gitignore)
+plugin/local.properties
+plugin/.gradle/
+plugin/.kotlin/
+plugin/build/
+plugin/*/build/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

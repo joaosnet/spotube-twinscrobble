@@ -1,0 +1,6 @@
+# Keep LF in the repository; Windows scripts keep CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
+*.smplug binary

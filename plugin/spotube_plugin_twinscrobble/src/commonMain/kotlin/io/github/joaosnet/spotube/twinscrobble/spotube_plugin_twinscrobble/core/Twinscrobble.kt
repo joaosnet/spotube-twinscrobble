@@ -16,7 +16,7 @@ class Twinscrobble(
     val log: (String) -> Unit = {},
 ) {
     companion object {
-        const val VERSION = "0.1.0"
+        const val VERSION = "0.1.1"
         const val REPOSITORY = "https://github.com/joaosnet/spotube-twinscrobble"
         const val USER_AGENT = "SpotubeTwinScrobble/$VERSION ($REPOSITORY)"
         const val CLIENT_NAME = "SpotubeTwinScrobble"

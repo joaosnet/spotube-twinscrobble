@@ -36,7 +36,7 @@ class ListenBrainzTest {
         assertEquals("Token ${TestFixture.LB_TOKEN}", request.headers["Authorization"])
         assertEquals("application/json", request.headers["Content-Type"])
         assertEquals(Twinscrobble.USER_AGENT, request.headers["User-Agent"])
-        assertTrue(Twinscrobble.USER_AGENT.startsWith("SpotubeTwinScrobble/0.1.0 (https://github.com/"))
+        assertTrue(Twinscrobble.USER_AGENT.startsWith("SpotubeTwinScrobble/${Twinscrobble.VERSION} (https://github.com/"))
 
         val json = body(http)
         assertEquals("playing_now", json["listen_type"]!!.jsonPrimitive.content)

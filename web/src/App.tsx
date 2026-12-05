@@ -4,6 +4,7 @@ import { cardModel, downloadBlob, renderCardPng, safeFileName } from './lib/card
 import { demoResult } from './lib/demo';
 import { inviteLink, readInvite } from './lib/invite';
 import { LastfmApi } from './lib/lastfm';
+import { otherSites } from './lib/otherSites';
 import { ListenBrainzApi } from './lib/listenbrainz';
 import { compareWith, findTwin, type Identity, type Other } from './lib/twin';
 import type { Candidate, TwinResult } from './lib/types';
@@ -215,11 +216,33 @@ export default function App() {
         )}
       </main>
 
+      <OtherWays t={t} listenbrainz={lbUser} lastfm={lfmUser} />
+
       <footer className="bottom">
         <a href="https://github.com/joaosnet/spotube-twinscrobble" target="_blank" rel="noreferrer">spotube-twinscrobble</a>
         <span> · ListenBrainz · Last.fm</span>
       </footer>
     </div>
+  );
+}
+
+function OtherWays({ t, listenbrainz, lastfm }: { t: (typeof dictionaries)[Lang]; listenbrainz: string; lastfm: string }) {
+  return (
+    <aside className="other-ways" aria-labelledby="other-ways-title">
+      <h2 id="other-ways-title">{t.otherWaysTitle}</h2>
+      <ul>
+        {otherSites({ listenbrainz, lastfm }).map((site) => (
+          <li key={site.id}>
+            <a href={site.href} target="_blank" rel="noreferrer">
+              {site.name}
+              <span aria-hidden="true" className="ext">↗</span>
+              {' '}<span className="visually-hidden">{t.newTab}</span>
+            </a>
+            <span className="what">{t.otherWays[site.id]}</span>
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 

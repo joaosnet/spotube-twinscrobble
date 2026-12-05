@@ -93,6 +93,34 @@ describe('App', () => {
     expect(writeText).toHaveBeenCalledWith('http://localhost:3000/?with=lfm%3Avoce_lfm');
   });
 
+  it('lists other sites to find a musical twin, as plain external links', async () => {
+    localStorage.setItem('twin.lb', 'rob');
+    render(<App />);
+    const block = screen.getByRole('complementary', { name: 'Outras formas de achar seu gêmeo musical' });
+    const links = within(block).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      'https://listenbrainz.org/user/rob/',
+      'https://www.last.fm/',
+      'https://listenlab.fm/compare/make',
+      'https://musictaste.space/',
+      'https://support.spotify.com/us/article/social-recommendations-in-playlists/',
+    ]);
+    for (const a of links) {
+      expect(a).toHaveAttribute('target', '_blank');
+      expect(a).toHaveAttribute('rel', 'noreferrer');
+      expect(a).toHaveAccessibleName(/\(abre em nova aba\)$/);
+    }
+    expect(within(block).queryByRole('img')).toBeNull();
+    expect(block).toHaveTextContent('Spotify · playlist compartilhada');
+
+    await userEvent.type(screen.getByLabelText('Usuário do Last.fm'), 'a/b');
+    expect(within(block).getByRole('link', { name: /Last\.fm Neighbours/ })).toHaveAttribute('href', 'https://www.last.fm/user/a%2Fb/neighbours');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar o idioma para inglês' }));
+    expect(screen.getByRole('complementary', { name: 'Other ways to find your musical twin' })).toBeInTheDocument();
+    expect(within(block).getAllByRole('link')[0]).toHaveAccessibleName('ListenBrainz (opens in a new tab)');
+  });
+
   it('switches to English', async () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'Mudar o idioma para inglês' }));

@@ -92,6 +92,8 @@ test('new account gets a helpful message', async ({ page }) => {
 test('layout does not overflow horizontally', async ({ page }) => {
   await mockApis(page);
   await page.goto('./');
+  await expect(page.getByRole('complementary', { name: 'Outras formas de achar seu gêmeo musical' }).getByRole('link')).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'Testar com dados de exemplo' }).click();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

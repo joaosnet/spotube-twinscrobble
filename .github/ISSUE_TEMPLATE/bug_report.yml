@@ -37,7 +37,7 @@ body:
     attributes:
       label: Versions / Versões / Versiones
       description: Plugin version, Spotube version, operating system or browser. / Versão do plugin, do Spotube, sistema ou navegador.
-      placeholder: TwinScrobble 0.1.1 · Spotube 6.1.0 · Windows 11
+      placeholder: TwinScrobble 0.1.2 · Spotube 6.1.0 · Windows 11
   - type: dropdown
     id: services
     attributes:

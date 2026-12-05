@@ -102,7 +102,7 @@ val generateTwinSources = tasks.register<GenerateTwinSources>("generateTwinSourc
 
 spotubePlugin {
     name = "TwinScrobble (ListenBrainz + Last.fm)"
-    version = "0.1.1"
+    version = "0.1.2"
     apiVersion = "0.2.0"
     description = "Scrobble your Spotube plays to ListenBrainz and/or Last.fm at the same time"
     author = "io.github.joaosnet.spotube.twinscrobble"
@@ -117,8 +117,9 @@ spotubePlugin {
     abilities = listOf(
         PluginAbility.SCROBBLE,
     )
-    // The WebView only shows the plugin's own page (navigateToHTML) and never reads cookies, so
-    // no site's cookies or pages need access.
+    // The WebView shows the plugin's own page (navigateToHTML); its "My twin" tab embeds the public
+    // Audio Twin site (joaosnet.github.io) with the ListenBrainz user name after "#". The plugin
+    // never reads cookies, so no site's cookies need access.
     cookieDomains = emptyList()
     license = "AGPL-3.0-or-later"
 }

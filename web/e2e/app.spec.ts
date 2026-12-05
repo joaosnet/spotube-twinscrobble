@@ -86,7 +86,34 @@ test('new account gets a helpful message', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Usuário do ListenBrainz').fill('novato');
   await page.getByRole('button', { name: 'Encontrar meu gêmeo' }).click();
-  await expect(page.getByRole('alert')).toContainText('modo demo');
+  await expect(page.getByRole('alert')).toContainText('dados de exemplo');
+});
+
+test('in the plugin tab, a new account reads the reason on the first screen', async ({ page }) => {
+  await mockApis(page);
+  // The size the frame gets on a 360x640 phone.
+  await page.setViewportSize({ width: 326, height: 480 });
+  await page.goto('./?lb=novato&lang=pt&embed=1');
+
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Contas novas levam alguns dias');
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Testar com dados de exemplo' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Usuário do ListenBrainz')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('in the plugin tab, the result starts at the top and leaves the focus alone', async ({ page }) => {
+  await mockApis(page);
+  await page.setViewportSize({ width: 326, height: 480 });
+  await page.goto('./?lb=voce&lang=pt&embed=1');
+
+  const card = page.getByTestId('twin-card');
+  await expect(card).toContainText('@gemea');
+  expect((await card.boundingBox())!.y).toBeLessThan(120);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await expect(page.getByRole('complementary')).toHaveCount(0);
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'spotube-twinscrobble' })).toBeVisible();
 });
 
 test('layout does not overflow horizontally', async ({ page }) => {

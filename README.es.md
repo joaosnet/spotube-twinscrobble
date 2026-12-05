@@ -45,7 +45,7 @@ La pantalla de inicio de sesión del plugin está en inglés y en portugués, se
 
 - La API de plugins de Spotube (0.2.0) solo avisa al plugin cuando la pista ya cuenta como scrobble; no hay aviso al empezar una canción ni al saltarla. Por eso "reproduciendo ahora" aparece desde ese punto y dura solo lo que queda de la pista; durante la primera mitad de la siguiente canción queda vacío.
 - El token y la sesión se guardan en el almacenamiento de plugins de Spotube, sin cifrado propio del plugin. Nunca se escriben en los registros.
-- Spotube no tiene un lugar donde un plugin pueda añadir su propia pantalla (la habilidad `metadata` convertiría el plugin en un proveedor de catálogo y sustituiría al actual). Por eso tu gemelo aparece en la pestaña **Mi gemelo** de la pantalla del propio plugin y en el sitio.
+- Spotube no tiene un lugar donde un plugin pueda añadir su propia pantalla (la habilidad `metadata` convertiría el plugin en un proveedor de catálogo y sustituiría al actual). Por eso tu gemelo aparece en la pestaña **Mi gemelo** de la pantalla del propio plugin y en el sitio. Esa pestaña carga el sitio de `joaosnet.github.io` con tu usuario de ListenBrainz después del `#`, parte de la dirección que no se envía al servidor.
 
 ### Compilar
 

@@ -43,7 +43,7 @@ To update the plugin, install the new file and **quit and reopen Spotube**: unti
 
 - Spotube's plugin API (0.2.0) only notifies the plugin when a play qualifies; there is no event when a track starts or is skipped. So *now playing* appears from that point and lasts only for the rest of the track; during the first half of the next track it is empty.
 - Token and session live in Spotube's plugin storage, without extra encryption by the plugin. They are never written to logs.
-- Spotube has no place where a plugin can add its own screen (the `metadata` ability would turn the plugin into a catalogue provider and replace your current one). So your twin shows in the **My twin** tab of the plugin's own page and in the web app.
+- Spotube has no place where a plugin can add its own screen (the `metadata` ability would turn the plugin into a catalogue provider and replace your current one). So your twin shows in the **My twin** tab of the plugin's own page and in the web app. That tab loads the web app from `joaosnet.github.io` with your ListenBrainz user name after `#`, which is not sent to the server.
 
 ### Build
 

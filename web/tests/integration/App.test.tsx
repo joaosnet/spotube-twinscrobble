@@ -34,6 +34,7 @@ describe('App', () => {
 
     const card = await screen.findByTestId('twin-card');
     expect(within(card).getByText('@gemea')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Seu outro eu' })).toHaveFocus();
     expect(screen.getByTestId('core')).toHaveTextContent('Caetano Veloso');
     expect(screen.getByTestId('outlier')).toHaveTextContent('Hermeto Pascoal');
     expect(screen.getByTestId('gift')).toHaveTextContent('Baby');
@@ -51,7 +52,7 @@ describe('App', () => {
     await userEvent.type(screen.getByLabelText('Usuário do ListenBrainz'), 'novato');
     await userEvent.click(screen.getByRole('button', { name: 'Encontrar meu gêmeo' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('modo demo');
+    expect(await screen.findByRole('alert')).toHaveTextContent('dados de exemplo');
   });
 
   it('asks for at least one user name', async () => {
@@ -141,10 +142,54 @@ describe('App', () => {
     window.history.replaceState(null, '', '/?lb=voce&lang=en&embed=1');
     render(<App />);
 
+    // The form never shows on the way to the result, and the focus stays where the plugin page left it.
+    expect(screen.queryByLabelText('ListenBrainz user name')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Fetching listening history…');
     const card = await screen.findByTestId('twin-card');
     expect(within(card).getByText('@gemea')).toBeInTheDocument();
-    expect(screen.getByText('Your other self')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your other self' })).not.toHaveFocus();
     expect(document.documentElement).toHaveClass('embed');
+
+    // A result the user asks for takes the focus, as on the site.
+    await userEvent.click(screen.getByRole('button', { name: 'View primo' }));
+    expect(await screen.findByText('@primo')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your other self' })).toHaveFocus();
+    document.documentElement.classList.remove('embed');
+  });
+
+  it('opened from the plugin page for a new account, says why first instead of showing the whole form', async () => {
+    vi.stubGlobal('fetch', fakeFetch());
+    window.history.replaceState(null, '', '/?lb=novato&lang=pt&embed=1');
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Contas novas levam alguns dias');
+    expect(screen.getByText('ListenBrainz · @novato')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Usuário do ListenBrainz')).toBeNull();
+    // Waiting is the only cure for a new account, so the example is the button in evidence.
+    expect(screen.getByRole('button', { name: 'Testar com dados de exemplo' })).toHaveClass('primary');
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toHaveClass('secondary');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar outro usuário' }));
+    const field = screen.getByLabelText('Usuário do ListenBrainz');
+    expect(field).toHaveValue('novato');
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole('alert')).toBeNull();
+    document.documentElement.classList.remove('embed');
+  });
+
+  it('opened from the plugin page without connection, tries again on request', async () => {
+    const online = fakeFetch();
+    let offline = true;
+    vi.stubGlobal('fetch', (input: string | URL | Request) => (offline ? Promise.reject(new TypeError('Failed to fetch')) : online(input)));
+    window.history.replaceState(null, '', '/?lb=voce&lang=pt&embed=1');
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão com o serviço.');
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toHaveClass('primary');
+    offline = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByTestId('twin-card')).toHaveTextContent('@gemea');
+    expect(screen.getByRole('heading', { name: 'Seu outro eu' })).toHaveFocus();
     document.documentElement.classList.remove('embed');
   });
 

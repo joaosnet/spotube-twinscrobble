@@ -5,6 +5,7 @@ import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.test_
 import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.test_utils.FakeWebView
 import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.test_utils.TestFixture
 import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.test_utils.service
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,6 +160,35 @@ class LoginTest {
         assertTrue(core.loggedInFlow.value)
         assertEquals(1, s.http.requests.count { "validate-token" in it.url })
         assertTrue(webView.updates.any { "\"listenbrainzUser\":\"joao\"" in it })
+    }
+
+    @Test
+    fun busyListenBrainzHasItsOwnCode() = runTest {
+        val s = Setup()
+        for (code in listOf(429, 503)) {
+            s.http.handler = { FakeHttp.status(code) }
+            val status = s.controller.handle(LoginMessage(action = "save", lbToken = "good"))
+            assertEquals("lb-busy", status.listenbrainz!!.code, "HTTP $code")
+        }
+        s.http.handler = { throw IllegalStateException("offline") }
+        assertEquals("lb-unavailable", s.controller.handle(LoginMessage(action = "save", lbToken = "good")).listenbrainz!!.code)
+        assertNull(s.storage.values[StorageKeys.LB_TOKEN])
+    }
+
+    @Test
+    fun aStuckServiceTimesOutWithoutBlockingTheOther() = runTest {
+        val s = Setup()
+        val answer = s.http.handler
+        s.http.handler = { request ->
+            if ("validate-token" in request.url) awaitCancellation() else answer(request)
+        }
+        val status = s.controller.handle(
+            LoginMessage(action = "save", lbToken = "good", lfmUser = "joao", lfmPassword = "right", lfmApiKey = "k", lfmApiSecret = "s"),
+        )
+
+        assertEquals("lb-timeout", status.listenbrainz!!.code)
+        assertTrue(status.lastfm!!.ok)
+        assertNull(s.storage.values[StorageKeys.LB_TOKEN])
     }
 
     @Test

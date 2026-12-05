@@ -5,74 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TwinScrobble</title>
 <style>
-  :root { color-scheme: dark; --bg:#101113; --card:#18191c; --line:#2a2c31; --text:#ececec; --muted:#a3a5ac; --lb:#eb743b; --lfm:#d51007; --ok:#3ecf8e; --err:#ff7b7b; --link:#8fb3ff; }
+  :root { color-scheme: dark; --bg:#101113; --card:#18191c; --line:#2a2c31; --text:#ececec; --muted:#a3a5ac; --lb:#eb743b; --lfm:#d51007; --ok:#3ecf8e; --warn:#f0b35a; --err:#ff7b7b; --link:#8fb3ff; }
   * { box-sizing: border-box; }
   body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
   main { max-width:580px; margin:0 auto; padding:20px 16px 40px; }
   h1 { font-size:22px; margin:0 0 2px; }
   p.lead { color:var(--muted); margin:0 0 14px; }
   .tabs { display:flex; gap:6px; margin:0 0 16px; border-bottom:1px solid var(--line); }
-  .tabs button { background:none; border:none; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); padding:8px 12px; font-weight:600; }
+  .tabs button { background:none; border:none; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); padding:8px 12px; min-height:44px; font-weight:600; }
   .tabs button[aria-selected="true"] { color:var(--text); border-bottom-color:var(--lb); }
   section, details.svc { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
   h2, summary.svc-title { font-size:16px; margin:0 0 6px; display:flex; align-items:center; gap:8px; font-weight:700; }
-  summary.svc-title { cursor:pointer; margin:0; }
-  details.svc[open] summary.svc-title { margin-bottom:8px; }
+  h2:focus { outline:none; }
+  /* The whole header row opens the block, and an arrow shows that it opens (display:flex hides the native one). */
+  summary.svc-title { cursor:pointer; margin:-16px; padding:16px; border-radius:12px; list-style:none; }
+  summary.svc-title::-webkit-details-marker { display:none; }
+  summary.svc-title::after { content:""; flex:none; margin-left:auto; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-2px) rotate(45deg); }
+  details.svc[open] summary.svc-title { margin-bottom:-8px; }
+  details.svc[open] summary.svc-title::after { transform:translateY(2px) rotate(-135deg); }
   .tag { font-size:12px; font-weight:500; color:var(--muted); }
   .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
   .hint { color:var(--muted); font-size:13px; margin:0 0 10px; }
   ol.steps { margin:0 0 10px; padding-left:20px; color:var(--muted); font-size:13px; }
   ol.steps li { margin:2px 0; }
+  #lb-form.again ol.steps li:first-child { display:none; }
   label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
-  input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #4a4d55; background:#0c0d0f; color:var(--text); font:inherit; }
+  /* 16px: below that, iOS zooms the whole page when a field takes the focus. */
+  input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #6f737d; background:#0c0d0f; color:var(--text); font:inherit; font-size:16px; }
+  input[aria-invalid="true"] { border-color:var(--err); }
   input:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline:2px solid #7aa2ff; outline-offset:2px; }
   a { color:var(--link); }
-  .connected { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
-  .connected .who { color:var(--ok); font-weight:600; }
-  .state { font-size:13px; margin-top:10px; min-height:1.2em; }
-  .state.ok { color:var(--ok); } .state.err { color:var(--err); }
+  .connected, .connected .acts, .connected .confirm { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; }
+  .connected .who { color:var(--ok); font-weight:600; min-width:0; overflow-wrap:anywhere; }
+  .connected .who.warn { color:var(--warn); }
+  .connected .confirm { flex-basis:100%; font-size:13px; color:var(--muted); }
+  .why { color:var(--warn); font-size:13px; margin:4px 0 10px; }
+  .state { font-size:13px; }
+  .state:not(:empty) { margin-top:10px; }
+  .state.err { color:var(--err); }
   .state small { display:block; color:var(--muted); }
   .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
   button { padding:10px 16px; border-radius:8px; border:1px solid var(--line); background:#24262b; color:var(--text); font:inherit; cursor:pointer; }
   button.primary { background:#ececec; color:#111; border-color:#ececec; font-weight:600; }
-  button.link { background:none; border:none; color:var(--link); padding:0; font-size:13px; text-decoration:underline; }
+  button.link { background:none; border:none; color:var(--link); padding:6px 2px; min-height:32px; font-size:13px; text-decoration:underline; }
+  button.link.danger { color:var(--err); }
   button:disabled { opacity:.6; cursor:progress; }
   .success { border-color:#2c6b52; background:#132a21; }
   .success h2 { color:var(--ok); }
-  .success a { font-size:13px; }
+  .success .row { align-items:center; gap:0 14px; }
+  .success a { font-size:13px; display:inline-flex; align-items:center; min-height:32px; }
   #global { margin-top:12px; font-size:13px; color:var(--muted); min-height:1.2em; }
-  #twin-frame { width:100%; height:calc(100vh - 170px); min-height:480px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
+  .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  /* "My twin": the site fills what is left of the screen, so only the site scrolls. */
+  body.twin main { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; padding-bottom:12px; }
+  body.twin p.lead { display:none; }
+  body.twin .tabs { margin-bottom:8px; }
+  #panel-twin:not([hidden]), #twin-wrap:not([hidden]) { flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
+  .twin-bar { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; margin:0 0 6px; font-size:13px; color:var(--muted); }
+  .twin-bar a { display:inline-flex; align-items:center; min-height:32px; }
+  #twin-link { margin:0 0 8px; font-size:13px; }
+  #twin-frame { flex:1 1 auto; width:100%; min-height:400px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <main>
   <h1>TwinScrobble</h1>
-  <p class="lead" data-t="lead">Logs what you play in Spotube on ListenBrainz (free). Last.fm is optional.</p>
+  <p class="lead" data-t="lead">Sends what you play in Spotube to ListenBrainz (free). Last.fm is optional.</p>
 
-  <div class="tabs" role="tablist">
+  <div class="tabs" role="tablist" aria-label="Sections" data-t-label="tabsLabel">
     <button type="button" role="tab" id="tab-accounts" aria-controls="panel-accounts" aria-selected="true" data-t="tabAccounts">Accounts</button>
-    <button type="button" role="tab" id="tab-twin" aria-controls="panel-twin" aria-selected="false" data-t="tabTwin">My twin</button>
+    <button type="button" role="tab" id="tab-twin" aria-controls="panel-twin" aria-selected="false" tabindex="-1" data-t="tabTwin">My twin</button>
   </div>
+  <div id="said" class="sr-only" role="status"></div>
 
   <div id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts">
-    <section id="done-box" class="success" hidden aria-live="polite">
-      <h2 data-t="readyTitle">All set!</h2>
-      <p class="hint" style="color:var(--text)" data-t="readyText">Play a song in Spotube: it shows up on your ListenBrainz profile once it passes the halfway mark.</p>
+    <section id="done-box" class="success" hidden>
+      <h2 id="done-title" tabindex="-1" data-t="readyTitle">All set!</h2>
+      <p class="hint" style="color:var(--text)" data-t="readyText">Play a song in Spotube: it shows up on your ListenBrainz profile after half the track (or 4 minutes).</p>
       <div class="row" style="margin-top:6px">
         <a id="lb-profile" href="https://listenbrainz.org/" target="_blank" rel="noopener" data-t="seeProfile">See my profile</a>
         <button type="button" class="link" id="go-twin" data-t="seeTwin">See my musical twin</button>
       </div>
     </section>
 
-    <form id="form" autocomplete="off">
+    <form id="form" autocomplete="off" novalidate>
       <section aria-labelledby="lb-title">
-        <h2 id="lb-title"><span class="dot" style="background:var(--lb)"></span>ListenBrainz</h2>
+        <h2 id="lb-title" tabindex="-1"><span class="dot" style="background:var(--lb)"></span>ListenBrainz</h2>
         <div id="lb-connected" class="connected" hidden>
-          <span class="who">✓ <span data-t="connectedAs">Connected as</span> <strong id="lb-user"></strong></span>
-          <button type="button" class="link" id="lb-change" data-t="changeToken">Change token</button>
-          <button type="button" class="link" id="lb-logout" data-t="disconnect">Disconnect</button>
+          <span class="who" id="lb-who"><span aria-hidden="true">✓</span> <span data-t="connectedAs">Connected as</span> <strong id="lb-user"></strong></span>
+          <span class="acts" id="lb-acts">
+            <button type="button" class="link" id="lb-change" data-t="changeToken">Change token</button>
+            <button type="button" class="link" id="lb-logout" data-t="disconnect">Disconnect</button>
+          </span>
+          <span class="confirm" id="lb-confirm" hidden>
+            <span data-t="confirmOut">Disconnect? Plays not sent yet will be dropped.</span>
+            <button type="button" class="link danger" id="lb-logout-yes" data-t="disconnect">Disconnect</button>
+            <button type="button" class="link" id="lb-logout-no" data-t="cancel">Cancel</button>
+          </span>
         </div>
+        <p class="why" id="lb-why" hidden data-t="needsLoginLb">ListenBrainz stopped accepting the saved token. Paste the token again and press Connect; the plays waiting to be sent are kept.</p>
         <div id="lb-form">
           <ol class="steps">
             <li><span data-t="step1">Create a free account at</span> <a href="https://listenbrainz.org/" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
@@ -80,30 +112,39 @@
             <li data-t="step3">Paste it below and press Connect.</li>
           </ol>
           <label for="lb-token" data-t="lbToken">ListenBrainz user token</label>
-          <input id="lb-token" type="password" spellcheck="false" autocapitalize="off">
+          <input id="lb-token" type="password" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" enterkeyhint="go" aria-describedby="lb-state">
         </div>
         <div class="state" id="lb-state" role="status"></div>
       </section>
 
       <details class="svc" id="lfm-box">
-        <summary class="svc-title"><span class="dot" style="background:var(--lfm)"></span>Last.fm <span class="tag" data-t="lfmTag">optional · needs Last.fm Pro</span></summary>
+        <summary class="svc-title" id="lfm-summary"><span class="dot" style="background:var(--lfm)"></span>Last.fm <span class="tag" data-t="lfmTag">optional · needs Last.fm Pro</span></summary>
         <p class="hint" data-t="lfmPro">Last.fm now gives API keys only to Last.fm Pro subscribers. Without one, use ListenBrainz alone: it can import your Last.fm history.</p>
         <div id="lfm-connected" class="connected" hidden>
-          <span class="who">✓ <span data-t="connectedAs">Connected as</span> <strong id="lfm-user-name"></strong></span>
-          <button type="button" class="link" id="lfm-logout" data-t="disconnect">Disconnect</button>
+          <span class="who" id="lfm-who"><span aria-hidden="true">✓</span> <span data-t="connectedAs">Connected as</span> <strong id="lfm-user-name"></strong></span>
+          <span class="acts" id="lfm-acts">
+            <button type="button" class="link" id="lfm-logout" data-t="disconnect">Disconnect</button>
+          </span>
+          <span class="confirm" id="lfm-confirm" hidden>
+            <span data-t="confirmOut">Disconnect? Plays not sent yet will be dropped.</span>
+            <button type="button" class="link danger" id="lfm-logout-yes" data-t="disconnect">Disconnect</button>
+            <button type="button" class="link" id="lfm-logout-no" data-t="cancel">Cancel</button>
+          </span>
         </div>
+        <p class="why" id="lfm-why" hidden data-t="needsLoginLfm">Last.fm stopped accepting the saved session. Type your password again and press Connect.</p>
         <div id="lfm-form">
           <label for="lfm-user" data-t="lfmUser">Last.fm user name</label>
-          <input id="lfm-user" type="text" spellcheck="false" autocapitalize="off" autocomplete="username">
+          <input id="lfm-user" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="username">
           <label for="lfm-password" data-t="lfmPassword">Last.fm password</label>
-          <input id="lfm-password" type="password" autocomplete="current-password">
+          <input id="lfm-password" type="password" autocomplete="current-password" aria-describedby="lfm-state">
           <p class="hint" style="margin-top:6px" data-t="lfmHint">The password goes only to Last.fm to create a session; it is not stored.</p>
+          <p class="hint" id="lfm-key-saved" hidden><span data-t="keySaved">Your saved Last.fm API key will be used.</span> <button type="button" class="link" id="lfm-key-change" data-t="keyChange">Use another key</button></p>
           <div id="lfm-key-fields">
             <p class="hint"><span data-t="keyHint">Your Last.fm API account (Pro), from</span> <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api/account/create</a>:</p>
             <label for="lfm-key">API key</label>
-            <input id="lfm-key" type="text" spellcheck="false" autocapitalize="off">
+            <input id="lfm-key" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off">
             <label for="lfm-secret">Shared secret</label>
-            <input id="lfm-secret" type="password" spellcheck="false" autocapitalize="off">
+            <input id="lfm-secret" type="password" spellcheck="false" autocapitalize="off" autocomplete="off">
           </div>
         </div>
         <div class="state" id="lfm-state" role="status"></div>
@@ -118,14 +159,25 @@
   </div>
 
   <div id="panel-twin" role="tabpanel" aria-labelledby="tab-twin" hidden>
-    <section id="twin-need" aria-live="polite">
+    <section id="twin-need">
       <h2 data-t="twinTitle">Your musical twin</h2>
       <p class="hint" data-t="twinNeed">Connect ListenBrainz in the Accounts tab to find the person who listens like you.</p>
       <button type="button" id="go-accounts" data-t="goAccounts">Go to Accounts</button>
     </section>
+    <section id="twin-offline" hidden>
+      <h2 data-t="twinTitle">Your musical twin</h2>
+      <p class="hint" data-t="twinOffline">No internet connection. Connect and try again.</p>
+      <button type="button" id="twin-retry" data-t="retry">Try again</button>
+    </section>
     <div id="twin-wrap" hidden>
-      <p class="hint"><span data-t="twinNote">New ListenBrainz accounts take a few days to get statistics.</span> <a id="twin-open" href="#" target="_blank" rel="noopener" data-t="openBrowser">Open in the browser</a></p>
-      <iframe id="twin-frame" title="Audio Twin" loading="lazy" referrerpolicy="no-referrer"></iframe>
+      <p class="twin-bar">
+        <a id="twin-open" href="#" target="_blank" rel="noopener" data-t="openBrowser">Open in the browser</a>
+        <button type="button" class="link" id="twin-copy" data-t="copyLink">Copy link</button>
+        <button type="button" class="link" id="twin-reload" data-t="reload">Reload</button>
+        <span id="twin-copied" role="status"></span>
+      </p>
+      <input id="twin-link" type="text" readonly hidden aria-label="Link" data-t-label="linkLabel">
+      <iframe id="twin-frame" title="Your musical twin" data-t-title="twinTitle" loading="lazy" referrerpolicy="no-referrer" allow="clipboard-write"></iframe>
     </div>
   </div>
 </main>
@@ -135,20 +187,25 @@
   var SITE = "https://joaosnet.github.io/spotube-twinscrobble/";
   // [English, Português, Español]
   var T = {
-    lead: ["Logs what you play in Spotube on ListenBrainz (free). Last.fm is optional.", "Registra no ListenBrainz (grátis) o que você ouve no Spotube. O Last.fm é opcional.", "Registra en ListenBrainz (gratis) lo que escuchas en Spotube. Last.fm es opcional."],
+    lead: ["Sends what you play in Spotube to ListenBrainz (free). Last.fm is optional.", "Registra no ListenBrainz (grátis) o que você ouve no Spotube. O Last.fm é opcional.", "Registra en ListenBrainz (gratis) lo que escuchas en Spotube. Last.fm es opcional."],
+    tabsLabel: ["Sections", "Seções", "Secciones"],
     tabAccounts: ["Accounts", "Contas", "Cuentas"],
     tabTwin: ["My twin", "Meu gêmeo", "Mi gemelo"],
     readyTitle: ["All set!", "Pronto!", "¡Listo!"],
-    readyText: ["Play a song in Spotube: it shows up on your ListenBrainz profile once it passes the halfway mark.", "Toque uma música no Spotube: ela aparece no seu perfil do ListenBrainz quando passar da metade.", "Reproduce una canción en Spotube: aparece en tu perfil de ListenBrainz cuando pasa de la mitad."],
+    readyText: ["Play a song in Spotube: it shows up on your ListenBrainz profile after half the track (or 4 minutes).", "Ouça uma música no Spotube: ela aparece no seu perfil do ListenBrainz depois da metade da faixa (ou de 4 minutos).", "Reproduce una canción en Spotube: aparece en tu perfil de ListenBrainz tras la mitad de la pista (o 4 minutos)."],
     seeProfile: ["See my profile", "Ver meu perfil", "Ver mi perfil"],
     seeTwin: ["See my musical twin", "Ver meu gêmeo musical", "Ver mi gemelo musical"],
     connectedAs: ["Connected as", "Conectado como", "Conectado como"],
+    account: ["Account:", "Conta:", "Cuenta:"],
     changeToken: ["Change token", "Trocar token", "Cambiar token"],
     disconnect: ["Disconnect", "Desconectar", "Desconectar"],
+    cancel: ["Cancel", "Cancelar", "Cancelar"],
+    confirmOut: ["Disconnect? Plays not sent yet will be dropped.", "Desconectar? As músicas ainda não enviadas serão descartadas.", "¿Desconectar? Las canciones aún no enviadas se descartarán."],
+    disconnected: ["Disconnected.", "Desconectado.", "Desconectado."],
     step1: ["Create a free account at", "Crie uma conta grátis em", "Crea una cuenta gratis en"],
     step2: ["Open", "Abra", "Abre"],
     step2b: ["and copy your “User token”.", "e copie o seu “User token”.", "y copia tu “User token”."],
-    step3: ["Paste it below and press Connect.", "Cole abaixo e toque em Conectar.", "Pégalo abajo y pulsa Conectar."],
+    step3: ["Paste it below and press Connect.", "Cole abaixo e aperte Conectar.", "Pégalo abajo y pulsa Conectar."],
     lbToken: ["ListenBrainz user token", "Token de usuário do ListenBrainz", "Token de usuario de ListenBrainz"],
     lfmTag: ["optional · needs Last.fm Pro", "opcional · precisa do Last.fm Pro", "opcional · requiere Last.fm Pro"],
     lfmPro: ["Last.fm now gives API keys only to Last.fm Pro subscribers. Without one, use ListenBrainz alone: it can import your Last.fm history.", "O Last.fm agora só dá chave de API para assinantes do Last.fm Pro. Sem ela, use só o ListenBrainz: ele importa seu histórico do Last.fm.", "Last.fm ahora solo da claves de API a los suscriptores de Last.fm Pro. Sin una, usa solo ListenBrainz: puede importar tu historial de Last.fm."],
@@ -156,33 +213,56 @@
     lfmPassword: ["Last.fm password", "Senha do Last.fm", "Contraseña de Last.fm"],
     lfmHint: ["The password goes only to Last.fm to create a session; it is not stored.", "A senha vai só para o Last.fm, para criar uma sessão; ela não fica salva.", "La contraseña va solo a Last.fm para crear una sesión; no se guarda."],
     keyHint: ["Your Last.fm API account (Pro), from", "Sua conta de API do Last.fm (Pro), criada em", "Tu cuenta de API de Last.fm (Pro), creada en"],
+    keySaved: ["Your saved Last.fm API key will be used.", "Sua API key do Last.fm já está salva e será usada.", "Tu API key de Last.fm ya está guardada y se usará."],
+    keyChange: ["Use another key", "Usar outra chave", "Usar otra clave"],
     save: ["Connect", "Conectar", "Conectar"],
     done: ["Close", "Fechar", "Cerrar"],
     working: ["Connecting…", "Conectando…", "Conectando…"],
     slow: ["Spotube has not answered yet. Keep this screen open; it can take a few seconds.", "O Spotube ainda não respondeu. Deixe esta tela aberta; pode levar alguns segundos.", "Spotube aún no responde. Deja esta pantalla abierta; puede tardar unos segundos."],
+    noAnswer: ["Spotube did not answer. Try again; if it keeps happening, close this screen and open it again.", "O Spotube não respondeu. Tente de novo; se continuar, feche esta tela e abra outra vez.", "Spotube no respondió. Inténtalo de nuevo; si sigue igual, cierra esta pantalla y ábrela otra vez."],
     nothing: ["Paste your ListenBrainz token (or fill in Last.fm) first.", "Cole primeiro o token do ListenBrainz (ou preencha o Last.fm).", "Pega primero tu token de ListenBrainz (o completa Last.fm)."],
-    "lb-token-invalid": ["ListenBrainz did not accept this token. Copy it again from listenbrainz.org/settings, without spaces.", "O ListenBrainz não aceitou esse token. Copie de novo em listenbrainz.org/settings, sem espaços.", "ListenBrainz no aceptó este token. Cópialo de nuevo en listenbrainz.org/settings, sin espacios."],
+    nothingLfm: ["Fill in your Last.fm user name and password.", "Preencha o usuário e a senha do Last.fm.", "Completa tu usuario y contraseña de Last.fm."],
+    failed: ["Something went wrong. Try again.", "Algo deu errado. Tente de novo.", "Algo salió mal. Inténtalo de nuevo."],
+    "lb-token-invalid": ["ListenBrainz did not accept this token. Copy the whole token again from listenbrainz.org/settings.", "O ListenBrainz não aceitou esse token. Copie o token inteiro de novo em listenbrainz.org/settings.", "ListenBrainz no aceptó este token. Copia de nuevo el token completo desde listenbrainz.org/settings."],
     "lb-unavailable": ["Could not reach ListenBrainz right now. Check your connection and try again.", "Não deu para falar com o ListenBrainz agora. Confira a internet e tente de novo.", "No se pudo contactar con ListenBrainz ahora. Revisa tu conexión e inténtalo de nuevo."],
+    "lb-busy": ["ListenBrainz could not answer right now. Try again in a moment.", "O ListenBrainz não respondeu agora. Tente de novo em instantes.", "ListenBrainz no respondió ahora. Inténtalo de nuevo en un momento."],
+    "lb-timeout": ["ListenBrainz took too long to answer. Try again.", "O ListenBrainz demorou demais para responder. Tente de novo.", "ListenBrainz tardó demasiado en responder. Inténtalo de nuevo."],
+    "lfm-timeout": ["Last.fm took too long to answer. Try again.", "O Last.fm demorou demais para responder. Tente de novo.", "Last.fm tardó demasiado en responder. Inténtalo de nuevo."],
     "lfm-password-missing": ["Type your Last.fm password.", "Digite a senha do Last.fm.", "Escribe tu contraseña de Last.fm."],
     "lastfm-key-missing": ["Last.fm needs your own API key and shared secret (Last.fm Pro). Without them, use ListenBrainz alone.", "O Last.fm precisa da sua API key e do shared secret (Last.fm Pro). Sem eles, use só o ListenBrainz.", "Last.fm necesita tu propia API key y shared secret (Last.fm Pro). Sin ellos, usa solo ListenBrainz."],
-    "lfm-failed": ["Last.fm did not accept the sign-in.", "O Last.fm não aceitou o login.", "Last.fm no aceptó el inicio de sesión."],
-    needsLogin: ["The service stopped accepting the saved sign-in. Connect again.", "O serviço deixou de aceitar o acesso salvo. Conecte de novo.", "El servicio dejó de aceptar el acceso guardado. Conéctate de nuevo."],
+    "lfm-failed": ["Last.fm did not accept the sign-in. Check the user name, the password and the API key.", "O Last.fm não aceitou o login. Confira o usuário, a senha e a API key.", "Last.fm no aceptó el inicio de sesión. Revisa el usuario, la contraseña y la API key."],
+    needsLoginLb: ["ListenBrainz stopped accepting the saved token. Paste the token again and press Connect; the plays waiting to be sent are kept.", "O ListenBrainz deixou de aceitar o token salvo. Cole o token de novo e aperte Conectar; as músicas que esperam o envio continuam guardadas.", "ListenBrainz dejó de aceptar el token guardado. Pega el token de nuevo y pulsa Conectar; las canciones que esperan el envío se conservan."],
+    needsLoginLfm: ["Last.fm stopped accepting the saved session. Type your password again and press Connect.", "O Last.fm deixou de aceitar a sessão salva. Digite a senha de novo e aperte Conectar.", "Last.fm dejó de aceptar la sesión guardada. Escribe tu contraseña de nuevo y pulsa Conectar."],
     noneYet: ["Connect ListenBrainz to start.", "Conecte o ListenBrainz para começar.", "Conecta ListenBrainz para empezar."],
     twinTitle: ["Your musical twin", "Seu gêmeo musical", "Tu gemelo musical"],
     twinNeed: ["Connect ListenBrainz in the Accounts tab to find the person who listens like you.", "Conecte o ListenBrainz na aba Contas para achar a pessoa que ouve música como você.", "Conecta ListenBrainz en la pestaña Cuentas para encontrar a la persona que escucha como tú."],
     goAccounts: ["Go to Accounts", "Ir para Contas", "Ir a Cuentas"],
-    twinNote: ["New ListenBrainz accounts take a few days to get statistics.", "Contas novas do ListenBrainz levam alguns dias para ter estatísticas.", "Las cuentas nuevas de ListenBrainz tardan unos días en tener estadísticas."],
-    openBrowser: ["Open in the browser", "Abrir no navegador", "Abrir en el navegador"]
+    twinOffline: ["No internet connection. Connect and try again.", "Sem internet. Conecte-se e tente de novo.", "Sin conexión a internet. Conéctate e inténtalo de nuevo."],
+    retry: ["Try again", "Tentar de novo", "Intentar de nuevo"],
+    reload: ["Reload", "Recarregar", "Recargar"],
+    openBrowser: ["Open in the browser", "Abrir no navegador", "Abrir en el navegador"],
+    copyLink: ["Copy link", "Copiar link", "Copiar enlace"],
+    linkLabel: ["Link", "Link", "Enlace"],
+    copied: ["Link copied.", "Link copiado.", "Enlace copiado."],
+    copyManual: ["Copy the link below.", "Copie o link abaixo.", "Copia el enlace de abajo."]
   };
   function t(k) { var v = T[k]; return v ? v[lang] : k; }
+  function each(selector, fn) { Array.prototype.forEach.call(document.querySelectorAll(selector), fn); }
   document.documentElement.lang = ["en", "pt-BR", "es"][lang];
-  Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (el) { el.textContent = t(el.getAttribute("data-t")); });
+  each("[data-t]", function (el) { el.textContent = t(el.getAttribute("data-t")); });
+  each("[data-t-label]", function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-t-label"))); });
+  each("[data-t-title]", function (el) { el.setAttribute("title", t(el.getAttribute("data-t-title"))); });
 
   var outbox = [];
   var nextId = Date.now();
   var waitTimer = null;
+  var giveUpTimer = null;
+  var last = {};
   var lbUser = null;
+  var lbBroken = false;
+  var lfmBroken = false;
   var changingToken = false;
+  var otherKey = false;
   function $(id) { return document.getElementById(id); }
 
   // Channel 2: the plugin polls this function through evaluateJavaScript.
@@ -203,14 +283,18 @@
     outbox.push(msg);
     bridgeSend(JSON.stringify([msg]));
     if (quiet) return;
-    setBusy(true);
+    setBusy(msg.action);
+    $("global").textContent = "";
     clearTimeout(waitTimer);
+    clearTimeout(giveUpTimer);
     waitTimer = setTimeout(function () { $("global").textContent = t("slow"); }, 12000);
+    // Without an answer the page must not stay locked: "Connect" comes back for another try.
+    giveUpTimer = setTimeout(function () { setBusy(null); $("global").textContent = t("noAnswer"); }, 45000);
   }
-  function setBusy(busy) {
-    $("save").disabled = busy;
-    $("done").disabled = busy;
-    $("save").textContent = busy ? t("working") : t("save");
+  // "Close" is never disabled: it is the way out when the answer does not come.
+  function setBusy(action) {
+    $("save").disabled = !!action;
+    $("save").textContent = t(action === "save" ? "working" : "save");
   }
   function show(el, on) { el.hidden = !on; }
   // "Connect" only when there is something to connect.
@@ -225,72 +309,166 @@
     var el = $(id);
     el.className = "state";
     el.textContent = "";
+    each(id === "lb-state" ? "#lb-form input" : "#lfm-form input", function (input) { input.removeAttribute("aria-invalid"); });
     if (!result) return;
     var code = result.code || (result.ok ? "ok" : "");
     if (code === "nothing-to-save") { $("global").textContent = t("nothing"); return; }
     if (result.ok) return; // the connected line above already says it
+    var known = Object.prototype.hasOwnProperty.call(T, code);
     el.className = "state err";
-    el.textContent = T[code] ? t(code) : result.message;
-    if ((code === "lb-unavailable" || code === "lfm-failed") && result.message) {
+    el.textContent = t(known ? code : "failed");
+    if ((!known || code === "lb-unavailable" || code === "lfm-failed") && result.message) {
       var detail = document.createElement("small");
       detail.textContent = result.message;
       el.appendChild(detail);
     }
+    if (code === "lb-token-invalid") $("lb-token").setAttribute("aria-invalid", "true");
+    if (code === "lfm-password-missing") $("lfm-password").setAttribute("aria-invalid", "true");
     if (id === "lfm-state") $("lfm-box").open = true;
   }
-
-  // Tabs
-  function selectTab(name) {
-    var twin = name === "twin";
-    $("tab-accounts").setAttribute("aria-selected", String(!twin));
-    $("tab-twin").setAttribute("aria-selected", String(twin));
-    show($("panel-accounts"), !twin);
-    show($("panel-twin"), twin);
-    if (twin) loadTwin();
+  // A message next to the field that needs attention, before anything is sent.
+  function ask(stateId, inputId, key) {
+    $(stateId).className = "state err";
+    $(stateId).textContent = t(key);
+    $(inputId).setAttribute("aria-invalid", "true");
+    $(inputId).focus();
   }
-  function loadTwin() {
-    show($("twin-need"), !lbUser);
-    show($("twin-wrap"), !!lbUser);
-    if (!lbUser) return;
-    var url = SITE + "?lb=" + encodeURIComponent(lbUser) + "&lang=" + (lang === 1 ? "pt" : "en");
-    $("twin-open").href = url;
-    var frameUrl = url + "&embed=1";
-    if ($("twin-frame").getAttribute("src") !== frameUrl) $("twin-frame").setAttribute("src", frameUrl);
+  each("input", function (el) { el.addEventListener("input", function () { el.removeAttribute("aria-invalid"); }); });
+
+  // What is on screen, from the last state sent by the plugin and from what the user opened here.
+  function mark(prefix, broken) {
+    var who = $(prefix + "-who");
+    who.className = broken ? "who warn" : "who";
+    who.children[0].textContent = broken ? "!" : "✓";
+    who.children[1].textContent = t(broken ? "account" : "connectedAs");
   }
-  $("tab-accounts").addEventListener("click", function () { selectTab("accounts"); });
-  $("tab-twin").addEventListener("click", function () { selectTab("twin"); });
-  $("go-twin").addEventListener("click", function () { selectTab("twin"); });
-  $("go-accounts").addEventListener("click", function () { selectTab("accounts"); });
-
-  window.twinUpdate = function (s) {
-    clearTimeout(waitTimer);
-    setBusy(false);
-    $("global").textContent = "";
-    lbUser = s.listenbrainzUser || null;
-    if (lbUser) changingToken = changingToken && !(s.listenbrainz && s.listenbrainz.ok);
-
+  function view() {
+    var s = last;
     // ListenBrainz: connected view, or the steps and token field.
     show($("lb-connected"), !!lbUser);
     $("lb-user").textContent = lbUser || "";
-    show($("lb-form"), !lbUser || changingToken);
+    mark("lb", lbBroken);
+    show($("lb-why"), lbBroken);
+    show($("lb-form"), !lbUser || changingToken || lbBroken);
+    $("lb-form").className = lbUser ? "again" : "";
+    show($("lb-change"), !lbBroken);
+    $("lb-change").textContent = t(changingToken ? "cancel" : "changeToken");
     $("lb-profile").href = lbUser ? "https://listenbrainz.org/user/" + encodeURIComponent(lbUser) + "/" : "https://listenbrainz.org/";
 
-    // Last.fm: folded away unless it is in use or has a problem.
+    // Last.fm: the form comes back when the saved session stopped working, with the stored key kept.
     show($("lfm-connected"), !!s.lastfmUser);
     $("lfm-user-name").textContent = s.lastfmUser || "";
-    show($("lfm-form"), !s.lastfmUser);
-    show($("lfm-key-fields"), !s.lastfmBuiltInKey);
+    mark("lfm", lfmBroken);
+    show($("lfm-why"), lfmBroken);
+    show($("lfm-form"), !s.lastfmUser || lfmBroken);
+    var storedKey = !!s.lastfmCustomKey && !s.lastfmBuiltInKey && !otherKey;
+    show($("lfm-key-saved"), storedKey);
+    show($("lfm-key-fields"), !s.lastfmBuiltInKey && !storedKey);
+    if (lfmBroken && !$("lfm-user").value) $("lfm-user").value = s.lastfmUser;
+    updateSave();
+  }
+
+  // Tabs: one tab stop, arrows move between them, and the focus follows a tab opened by another button.
+  function selectTab(name, focus) {
+    var twin = name === "twin";
+    $("tab-accounts").setAttribute("aria-selected", String(!twin));
+    $("tab-twin").setAttribute("aria-selected", String(twin));
+    $("tab-accounts").tabIndex = twin ? -1 : 0;
+    $("tab-twin").tabIndex = twin ? 0 : -1;
+    show($("panel-accounts"), !twin);
+    show($("panel-twin"), twin);
+    document.body.className = twin ? "twin" : "";
+    if (twin) loadTwin();
+    if (focus) $(twin ? "tab-twin" : "tab-accounts").focus();
+  }
+  function loadTwin() {
+    // Offline, a frame would only show the browser's own error page: say it here instead.
+    var offline = navigator.onLine === false;
+    show($("twin-need"), !lbUser);
+    show($("twin-offline"), !!lbUser && offline);
+    show($("twin-wrap"), !!lbUser && !offline);
+    if (!lbUser || offline) return;
+    // After "#", so the user name stays in the page and is never sent to the site's server.
+    var url = SITE + "#lb=" + encodeURIComponent(lbUser) + "&lang=" + ["en", "pt", "es"][lang];
+    $("twin-open").href = url;
+    $("twin-link").value = url;
+    var frameUrl = url + "&embed=1";
+    var frame = $("twin-frame");
+    var current = frame.getAttribute("src");
+    if (current === frameUrl) return;
+    if (!current) { frame.setAttribute("src", frameUrl); return; }
+    // Another user: only the part after "#" changes, which would not reload the site; use a new frame.
+    var fresh = frame.cloneNode(false);
+    fresh.setAttribute("src", frameUrl);
+    frame.parentNode.replaceChild(fresh, frame);
+  }
+  $("tab-accounts").addEventListener("click", function () { selectTab("accounts"); });
+  $("tab-twin").addEventListener("click", function () { selectTab("twin"); });
+  document.querySelector(".tabs").addEventListener("keydown", function (e) {
+    if (["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    var twinNow = $("tab-twin").getAttribute("aria-selected") === "true";
+    selectTab(e.key === "Home" ? "accounts" : e.key === "End" ? "twin" : twinNow ? "accounts" : "twin", true);
+  });
+  $("go-twin").addEventListener("click", function () { selectTab("twin", true); });
+  $("go-accounts").addEventListener("click", function () { selectTab("accounts", true); });
+  $("twin-retry").addEventListener("click", loadTwin);
+  $("twin-reload").addEventListener("click", function () { $("twin-copied").textContent = ""; $("twin-frame").removeAttribute("src"); loadTwin(); });
+  window.addEventListener("online", function () { if (!$("panel-twin").hidden) loadTwin(); });
+  // A link opened from this view may go nowhere in some WebViews: the address can always be copied.
+  $("twin-copy").addEventListener("click", function () {
+    var field = $("twin-link");
+    var ok = false;
+    show(field, true);
+    field.focus();
+    field.select();
+    try { field.setSelectionRange(0, field.value.length); ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    if (ok) { show(field, false); $("twin-copy").focus(); }
+    $("twin-copied").textContent = t(ok ? "copied" : "copyManual");
+  });
+
+  window.twinUpdate = function (s) {
+    s = s || {};
+    clearTimeout(waitTimer);
+    clearTimeout(giveUpTimer);
+    setBusy(null);
+    $("global").textContent = "";
+    var before = lbUser;
+    var beforeLfm = last.lastfmUser;
+    var inLb = $("lb-connected").contains(document.activeElement);
+    var inLfm = $("lfm-connected").contains(document.activeElement);
+    var lbOk = !!(s.listenbrainz && s.listenbrainz.ok);
+    var lfmOk = !!(s.lastfm && s.lastfm.ok);
+    last = s;
+    lbUser = s.listenbrainzUser || null;
+    // Connected, but the service refuses the saved sign-in: ask for it again instead of showing a tick.
+    lbBroken = !!(lbUser && s.listenbrainzAuthError && !lbOk);
+    lfmBroken = !!(s.lastfmUser && s.lastfmAuthError && !lfmOk);
+    if (lbOk || !lbUser) changingToken = false;
+    if (lfmOk || !s.lastfmUser) otherKey = false;
+    if (lbOk) $("lb-token").value = "";
+    if (lfmOk) { $("lfm-password").value = ""; $("lfm-secret").value = ""; }
+    if (!lbUser) confirmOut("lb", false, true);
+    if (!s.lastfmUser) confirmOut("lfm", false, true);
+    // Last.fm stays folded away unless it is in use or has a problem.
     if (s.lastfmUser || s.lastfmAuthError) $("lfm-box").open = true;
+    view();
 
     setState("lb-state", s.listenbrainz);
     setState("lfm-state", s.lastfm);
-    if (!s.listenbrainz && s.listenbrainzAuthError) setState("lb-state", { ok: false, code: "needsLogin", message: s.listenbrainzAuthError });
-    if (!s.lastfm && s.lastfmAuthError) setState("lfm-state", { ok: false, code: "needsLogin", message: s.lastfmAuthError });
-    if (s.lastfm && s.lastfm.ok) { $("lfm-password").value = ""; $("lfm-secret").value = ""; }
-    if (s.listenbrainz && s.listenbrainz.ok) $("lb-token").value = "";
 
-    // After a successful connection, say what happens next.
-    show($("done-box"), !!(lbUser && s.listenbrainz && s.listenbrainz.ok) || !!($("done-box").hidden === false && lbUser));
+    // After a successful connection, say what happens next, where the user is looking.
+    var doneBefore = !$("done-box").hidden;
+    show($("done-box"), !!lbUser && !lbBroken && (lbOk || doneBefore));
+    // The result is also said to screen readers, and the focus never stays on a button that is gone.
+    var said = "";
+    if (lbOk && lbUser) said = t("connectedAs") + " " + lbUser + ".";
+    else if (lfmOk && s.lastfmUser) said = t("connectedAs") + " " + s.lastfmUser + ".";
+    else if ((before && !lbUser) || (beforeLfm && !s.lastfmUser)) said = t("disconnected");
+    if (said) $("said").textContent = said;
+    if (lbOk && lbUser) $("done-title").focus();
+    else if ((lfmOk && s.lastfmUser) || (inLfm && !s.lastfmUser)) $("lfm-summary").focus();
+    else if (inLb && !lbUser) $("lb-title").focus();
     if (!lbUser && !s.lastfmUser && !s.listenbrainz && !s.lastfm) $("global").textContent = t("noneYet");
     if (!$("panel-twin").hidden) loadTwin();
     updateSave();
@@ -300,22 +478,46 @@
   $("form").addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = { action: "save" };
-    var token = $("lb-token").value.trim();
-    var user = $("lfm-user").value.trim();
+    // Only what is on screen is sent: a folded Last.fm block keeps its fields to itself.
+    var lbOpen = !$("lb-form").hidden;
+    var lfmOpen = $("lfm-box").open && !$("lfm-form").hidden;
+    var token = lbOpen ? $("lb-token").value.trim() : "";
+    var user = lfmOpen ? $("lfm-user").value.trim() : "";
     if (token) msg.lbToken = token;
     if (user) {
       msg.lfmUser = user;
       msg.lfmPassword = $("lfm-password").value;
       var key = $("lfm-key").value.trim(), secret = $("lfm-secret").value.trim();
-      if (key && secret) { msg.lfmApiKey = key; msg.lfmApiSecret = secret; }
+      if (!$("lfm-key-fields").hidden && key && secret) { msg.lfmApiKey = key; msg.lfmApiSecret = secret; }
     }
-    if (!token && !user) { $("global").textContent = t("nothing"); return; }
+    if (!token && !user) {
+      if (lbOpen) ask("lb-state", "lb-token", "nothing"); else ask("lfm-state", "lfm-user", "nothingLfm");
+      return;
+    }
+    if (user && !msg.lfmPassword) { ask("lfm-state", "lfm-password", "lfm-password-missing"); return; }
     send(msg);
   });
   $("done").addEventListener("click", function () { send({ action: "done" }); });
-  $("lb-change").addEventListener("click", function () { changingToken = true; show($("lb-form"), true); updateSave(); $("lb-token").focus(); });
-  $("lb-logout").addEventListener("click", function () { changingToken = false; show($("done-box"), false); send({ action: "logout", which: "listenbrainz" }); });
-  $("lfm-logout").addEventListener("click", function () { send({ action: "logout", which: "lastfm" }); });
+  $("lb-change").addEventListener("click", function () {
+    changingToken = !changingToken;
+    if (!changingToken) { $("lb-token").value = ""; setState("lb-state", null); $("lb-token").removeAttribute("aria-invalid"); }
+    view();
+    if (changingToken) $("lb-token").focus();
+  });
+  $("lfm-key-change").addEventListener("click", function () { otherKey = true; view(); $("lfm-key").focus(); });
+
+  // Disconnecting drops the plays not sent yet, so it asks first.
+  function confirmOut(prefix, on, quiet) {
+    show($(prefix + "-acts"), !on);
+    show($(prefix + "-confirm"), on);
+    if (!quiet) $(prefix + (on ? "-logout-no" : "-logout")).focus();
+  }
+  $("lb-logout").addEventListener("click", function () { confirmOut("lb", true); });
+  $("lb-logout-no").addEventListener("click", function () { confirmOut("lb", false); });
+  $("lb-logout-yes").addEventListener("click", function () { changingToken = false; show($("done-box"), false); send({ action: "logout", which: "listenbrainz" }); });
+  $("lfm-logout").addEventListener("click", function () { confirmOut("lfm", true); });
+  $("lfm-logout-no").addEventListener("click", function () { confirmOut("lfm", false); });
+  $("lfm-logout-yes").addEventListener("click", function () { send({ action: "logout", which: "lastfm" }); });
 
   // Ask for the current state on every load (also after coming back from a link opened in this view).
   send({ action: "status" }, true);

@@ -26,6 +26,11 @@ describe('launch options from the plugin page', () => {
     expect(readLaunch('')).toEqual({ lb: undefined, lang: undefined, embed: false });
   });
 
+  it('reads the same options after "#", so the name is not sent to the server', () => {
+    expect(readLaunch('', '#lb=ouvinte%20teste&lang=pt&embed=1')).toEqual({ lb: 'ouvinte teste', lang: 'pt', embed: true });
+    expect(readLaunch('?lb=velho', '#lb=novo').lb).toBe('novo');
+  });
+
   it('ignores unknown languages and overlong names', () => {
     expect(readLaunch('?lang=xx').lang).toBeUndefined();
     expect(readLaunch(`?lb=${'a'.repeat(65)}`).lb).toBeUndefined();

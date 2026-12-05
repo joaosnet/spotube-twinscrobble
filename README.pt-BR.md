@@ -88,6 +88,14 @@ npm test             # testes unitários e de integração (Vitest)
 npm run test:e2e     # build + Playwright com APIs simuladas
 ```
 
+## Próximos passos
+
+- **Achar o gêmeo dentro do Spotube.** Uma aba "Meu gêmeo" no próprio Spotube, com seu gêmeo musical, os artistas em comum e a música de presente, sem sair do player. Há dois caminhos:
+  - *Curto prazo:* uma aba "Meu gêmeo" na própria tela do plugin (a que abre em **Entrar**), que já roda no WebView do Spotube e pode ler o ListenBrainz direto.
+  - *Integração completa:* uma tela de verdade no Spotube. A API de plugins atual (0.2.0) não deixa um plugin criar telas; a única opção, a capacidade `metadata`, substituiria o seu provedor de catálogo. Isso precisa de um novo ponto de extensão no Spotube, que pretendemos propor à equipe do Spotube.
+
+Ideias para os próximos passos são bem-vindas pelo [feedback](#feedback).
+
 ## Feedback
 
 Ideias, opiniões e problemas são bem-vindos, em português, inglês ou espanhol:

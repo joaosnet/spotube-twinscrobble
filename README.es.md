@@ -89,6 +89,14 @@ npm test             # pruebas unitarias y de integración (Vitest)
 npm run test:e2e     # build + Playwright con APIs simuladas
 ```
 
+## Próximos pasos
+
+- **Encontrar a tu gemelo dentro de Spotube.** Una pestaña "Mi gemelo" en el propio Spotube, con tu gemelo musical, los artistas en común y la canción de regalo, sin salir del reproductor. Hay dos caminos:
+  - *Corto plazo:* una pestaña "Mi gemelo" en la propia pantalla del plugin (la que se abre con **Iniciar sesión**), que ya funciona en el WebView de Spotube y puede leer ListenBrainz directamente.
+  - *Integración completa:* una pantalla real en Spotube. La API de plugins actual (0.2.0) no permite que un plugin añada pantallas; la única opción, la capacidad `metadata`, sustituiría tu proveedor de catálogo. Esto necesita un nuevo punto de extensión en Spotube, que pensamos proponer al equipo de Spotube.
+
+Las ideas para los próximos pasos son bienvenidas en [comentarios](#comentarios).
+
 ## Comentarios
 
 Las ideas, opiniones y problemas son bienvenidos, en español, inglés o portugués:

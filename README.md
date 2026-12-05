@@ -88,6 +88,14 @@ npm test             # unit and integration tests (Vitest)
 npm run test:e2e     # build + Playwright with mocked APIs
 ```
 
+## Roadmap
+
+- **Find your twin inside Spotube.** A "My twin" tab in Spotube itself, showing your audio twin, shared artists and the gift song without leaving the player. Two possible paths:
+  - *Near term:* a "My twin" tab on the plugin's own page (the one opened by **Login**), which already runs in Spotube's WebView and can read ListenBrainz directly.
+  - *Full integration:* a real Spotube screen. Today's plugin API (0.2.0) has no way for a plugin to add a screen; the only option, the `metadata` capability, would replace your catalogue provider. This needs a new extension point in Spotube, which we plan to propose to the Spotube team.
+
+Ideas for the roadmap are welcome through [feedback](#feedback).
+
 ## Feedback
 
 Ideas, opinions and problems are welcome, in English, Portuguese or Spanish:

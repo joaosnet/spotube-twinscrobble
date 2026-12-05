@@ -41,7 +41,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Hand-written notes in docs/release-notes/<tag>.md when present; otherwise GitHub's generated notes.
+          notes="docs/release-notes/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
           gh release create "$GITHUB_REF_NAME" spotube-twinscrobble.smplug \
             --title "TwinScrobble $GITHUB_REF_NAME" \
-            --generate-notes \
-            --verify-tag
+            --verify-tag \
+            "$@"

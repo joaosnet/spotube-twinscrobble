@@ -13,10 +13,12 @@ Dos proyectos en un repositorio:
 
 ### Instalar en Spotube 6.1
 
-1. Descarga `spotube-twinscrobble.smplug` desde la [página de versiones](https://github.com/joaosnet/spotube-twinscrobble/releases/latest).
-2. En Spotube, abre **Ajustes → Plugins** (Gestor de plugins) y elige **Instalar desde archivo (.smplug)**.
-3. Revisa los permisos solicitados (Network Requests, Persistent Storage y WebView, sin dominios de cookies) e instala.
-4. En la sección **In use**, elige **TwinScrobble** para el scrobbling (*Logs what you listen to*) y pulsa **Iniciar sesión**.
+1. En Spotube, abre **Ajustes → Plugins** (Gestor de plugins) e instálalo de una de estas formas:
+   - **Desde la lista de Spotube:** Spotube muestra los plugins de la comunidad publicados en GitHub; busca **Spotube Twinscrobble**.
+   - **Desde un enlace:** elige **Descargar desde URL** y pega `https://github.com/joaosnet/spotube-twinscrobble/releases/latest/download/spotube-twinscrobble.smplug`.
+   - **Desde un archivo:** descarga `spotube-twinscrobble.smplug` desde la [página de versiones](https://github.com/joaosnet/spotube-twinscrobble/releases/latest) y elige **Instalar desde archivo (.smplug)**.
+2. Revisa los permisos solicitados (Network Requests, Persistent Storage y WebView, sin dominios de cookies) e instala.
+3. En la sección **In use**, elige **TwinScrobble** para el scrobbling (*Logs what you listen to*) y pulsa **Iniciar sesión**.
 
 Para actualizar el plugin, instala el archivo nuevo y **cierra y vuelve a abrir Spotube**: hasta que se reinicie, sigue ejecutando la versión anterior.
 
@@ -86,6 +88,15 @@ npm run dev          # http://localhost:5173
 npm test             # pruebas unitarias y de integración (Vitest)
 npm run test:e2e     # build + Playwright con APIs simuladas
 ```
+
+## Comentarios
+
+Las ideas, opiniones y problemas son bienvenidos, en español, inglés o portugués:
+
+- [Enviar comentarios o una idea](https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=feedback.yml)
+- [Informar de un problema](https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=bug_report.yml)
+
+Ambos abren un formulario breve en GitHub (se necesita una cuenta gratuita). El sitio tiene estos enlaces en el pie de página y debajo de cada resultado. Nunca pegues tokens, contraseñas ni claves de API en una issue.
 
 ## Licencia
 

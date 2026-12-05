@@ -121,6 +121,21 @@ describe('App', () => {
     expect(within(block).getAllByRole('link')[0]).toHaveAccessibleName('ListenBrainz (opens in a new tab)');
   });
 
+  it('offers feedback and bug links to the GitHub issue forms', async () => {
+    vi.stubGlobal('fetch', fakeFetch());
+    render(<App />);
+    const footer = screen.getByRole('contentinfo');
+    const feedback = within(footer).getByRole('link', { name: 'Enviar feedback (abre em nova aba)' });
+    expect(feedback).toHaveAttribute('href', 'https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=feedback.yml');
+    expect(feedback).toHaveAttribute('rel', 'noreferrer');
+    expect(within(footer).getByRole('link', { name: 'Relatar um problema (abre em nova aba)' }))
+      .toHaveAttribute('href', 'https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=bug_report.yml');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Testar com dados de exemplo' }));
+    expect(screen.getByRole('link', { name: 'Conte o que melhorar (abre em nova aba)' }))
+      .toHaveAttribute('href', 'https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=feedback.yml');
+  });
+
   it('switches to English', async () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'Mudar o idioma para inglês' }));

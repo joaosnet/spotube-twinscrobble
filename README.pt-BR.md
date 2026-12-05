@@ -13,10 +13,12 @@ Dois projetos num repositório:
 
 ### Instalar no Spotube 6.1
 
-1. Baixe `spotube-twinscrobble.smplug` na [página de releases](https://github.com/joaosnet/spotube-twinscrobble/releases/latest).
-2. No Spotube, abra **Configurações → Plugins** (Gerenciador de plugins) e use **Instalar de arquivo (.smplug)**.
-3. Confira as permissões pedidas (Network Requests, Persistent Storage e WebView, sem domínios de cookies) e instale.
-4. Na seção **In use**, escolha **TwinScrobble** para o scrobbling (*Logs what you listen to*) e clique em **Entrar**.
+1. No Spotube, abra **Configurações → Plugins** (Gerenciador de plugins) e instale de um destes jeitos:
+   - **Pela lista do Spotube:** o Spotube mostra os plugins da comunidade publicados no GitHub; procure **Spotube Twinscrobble**.
+   - **Por link:** use **Baixar de URL** e cole `https://github.com/joaosnet/spotube-twinscrobble/releases/latest/download/spotube-twinscrobble.smplug`.
+   - **Por arquivo:** baixe `spotube-twinscrobble.smplug` na [página de releases](https://github.com/joaosnet/spotube-twinscrobble/releases/latest) e use **Instalar de arquivo (.smplug)**.
+2. Confira as permissões pedidas (Network Requests, Persistent Storage e WebView, sem domínios de cookies) e instale.
+3. Na seção **In use**, escolha **TwinScrobble** para o scrobbling (*Logs what you listen to*) e clique em **Entrar**.
 
 Para atualizar o plugin, instale o arquivo novo e **feche e abra o Spotube**: até reiniciar, ele continua rodando a versão anterior.
 
@@ -85,6 +87,15 @@ npm run dev          # http://localhost:5173
 npm test             # testes unitários e de integração (Vitest)
 npm run test:e2e     # build + Playwright com APIs simuladas
 ```
+
+## Feedback
+
+Ideias, opiniões e problemas são bem-vindos, em português, inglês ou espanhol:
+
+- [Enviar feedback ou ideia](https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=feedback.yml)
+- [Relatar um problema](https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=bug_report.yml)
+
+Os dois abrem um formulário curto no GitHub (precisa de conta grátis). O site tem esses links no rodapé e abaixo de cada resultado. Nunca cole tokens, senhas ou chaves de API numa issue.
 
 ## Licença
 

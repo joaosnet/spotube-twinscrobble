@@ -13,10 +13,12 @@ Two projects in one repository:
 
 ### Install in Spotube 6.1
 
-1. Download `spotube-twinscrobble.smplug` from the [latest release](https://github.com/joaosnet/spotube-twinscrobble/releases/latest).
-2. In Spotube, open **Settings → Plugins** (Plugin Manager) and choose **Install from file (.smplug)**.
-3. Review the requested permissions (Network Requests, Persistent Storage and WebView, no cookie domains) and install.
-4. Under **In use**, pick **TwinScrobble** for scrobbling (*Logs what you listen to*) and press **Login**.
+1. In Spotube, open **Settings → Plugins** (Plugin Manager) and install it in one of three ways:
+   - **From Spotube's list:** Spotube lists community plugins found on GitHub; look for **Spotube Twinscrobble**.
+   - **From a link:** choose **Download from URL** and paste `https://github.com/joaosnet/spotube-twinscrobble/releases/latest/download/spotube-twinscrobble.smplug`.
+   - **From a file:** download `spotube-twinscrobble.smplug` from the [latest release](https://github.com/joaosnet/spotube-twinscrobble/releases/latest) and choose **Install from file (.smplug)**.
+2. Review the requested permissions (Network Requests, Persistent Storage and WebView, no cookie domains) and install.
+3. Under **In use**, pick **TwinScrobble** for scrobbling (*Logs what you listen to*) and press **Login**.
 
 To update the plugin, install the new file and **quit and reopen Spotube**: until it restarts, it keeps running the previous version.
 
@@ -85,6 +87,15 @@ npm run dev          # http://localhost:5173
 npm test             # unit and integration tests (Vitest)
 npm run test:e2e     # build + Playwright with mocked APIs
 ```
+
+## Feedback
+
+Ideas, opinions and problems are welcome, in English, Portuguese or Spanish:
+
+- [Send feedback or an idea](https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=feedback.yml)
+- [Report a problem](https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=bug_report.yml)
+
+Both open a short form on GitHub (a free account is needed). The site links to them in its footer and below each result. Never paste tokens, passwords or API keys in an issue.
 
 ## License
 

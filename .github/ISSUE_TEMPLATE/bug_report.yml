@@ -1,0 +1,48 @@
+name: Bug / Problema / Error
+description: Something does not work in the plugin or the site. Algo não funciona. Algo no funciona.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English, Portuguese or Spanish. / Pode escrever em português. / Puedes escribir en español.
+
+        **Never paste tokens, passwords or API keys here.** / **Nunca cole tokens, senhas ou chaves aqui.**
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where? / Onde? / ¿Dónde?
+      options:
+        - Audio Twin site / Site Gêmeo Musical
+        - TwinScrobble plugin (Spotube)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / O que aconteceu? / ¿Qué pasó?
+      description: Include the error message, if any. / Inclua a mensagem de erro, se houver.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Como repetir / Cómo reproducirlo
+      placeholder: |
+        1. ...
+        2. ...
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / Versões / Versiones
+      description: Plugin version, Spotube version, operating system or browser. / Versão do plugin, do Spotube, sistema ou navegador.
+      placeholder: TwinScrobble 0.1.0 · Spotube 6.1.0 · Windows 11
+  - type: dropdown
+    id: services
+    attributes:
+      label: Connected services / Serviços conectados / Servicios conectados
+      multiple: true
+      options:
+        - ListenBrainz
+        - Last.fm

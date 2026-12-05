@@ -27,6 +27,11 @@ const pt = {
   lfmSkipped: 'O Last.fm ficou de fora porque não há chave de API; usei só o ListenBrainz.',
   settingsHint: 'Se você tem o Last.fm Pro, crie a chave e cole aqui; ela fica só neste navegador.',
   settingsLink: 'Criar chave em last.fm/api',
+  feedback: 'Enviar feedback',
+  reportBug: 'Relatar um problema',
+  feedbackHint: 'abre o GitHub (precisa de conta grátis)',
+  feedbackAsk: 'O resultado fez sentido? Faltou alguma coisa?',
+  feedbackAskLink: 'Conte o que melhorar',
   otherWaysTitle: 'Outras formas de achar seu gêmeo musical',
   newTab: '(abre em nova aba)',
   otherWays: {
@@ -107,6 +112,11 @@ const en: typeof pt = {
   lfmSkipped: 'Last.fm was left out because there is no API key; only ListenBrainz was used.',
   settingsHint: 'If you have Last.fm Pro, create a key and paste it here; it stays in this browser.',
   settingsLink: 'Create a key at last.fm/api',
+  feedback: 'Send feedback',
+  reportBug: 'Report a problem',
+  feedbackHint: 'opens GitHub (free account needed)',
+  feedbackAsk: 'Did the result make sense? Anything missing?',
+  feedbackAskLink: 'Tell us what to improve',
   otherWaysTitle: 'Other ways to find your musical twin',
   newTab: '(opens in a new tab)',
   otherWays: {

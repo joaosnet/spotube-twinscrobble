@@ -16,7 +16,12 @@ type Status =
   | { kind: 'error'; message: string; previous?: TwinResult }
   | { kind: 'done'; result: TwinResult; note?: string };
 
-const BUILD_LASTFM_KEY = (import.meta.env.VITE_LASTFM_API_KEY as string | undefined) ?? '';
+// Feedback goes to GitHub issue forms (.github/ISSUE_TEMPLATE): no backend and nothing collected by the site.
+const REPO_URL = 'https://github.com/joaosnet/spotube-twinscrobble';
+const FEEDBACK_URL = `${REPO_URL}/issues/new?template=feedback.yml`;
+const BUG_URL = `${REPO_URL}/issues/new?template=bug_report.yml`;
+
+const BUILD_LASTFM_KEY =(import.meta.env.VITE_LASTFM_API_KEY as string | undefined) ?? '';
 const store = {
   // localStorage can be missing or throw (blocked storage, some private modes): never break the app for it.
   get: (key: string) => { try { return localStorage.getItem(key); } catch { return null; } },
@@ -220,7 +225,11 @@ export default function App() {
 
       <footer className="bottom">
         <a href="https://github.com/joaosnet/spotube-twinscrobble" target="_blank" rel="noreferrer">spotube-twinscrobble</a>
-        <span> · ListenBrainz · Last.fm</span>
+        <span> · </span>
+        <a href={FEEDBACK_URL} target="_blank" rel="noreferrer" aria-label={`${t.feedback} ${t.newTab}`}>{t.feedback}</a>
+        <span> · </span>
+        <a href={BUG_URL} target="_blank" rel="noreferrer" aria-label={`${t.reportBug} ${t.newTab}`}>{t.reportBug}</a>
+        <span className="hint"> · {t.feedbackHint}</span>
       </footer>
     </div>
   );
@@ -334,6 +343,10 @@ function Result({ result, lang, loading, message, onPick, onReset }: {
         <button type="button" className="ghost" onClick={onReset}>{t.startOver}</button>
       </div>
       <p role="status" className="status">{note}</p>
+      <p className="hint feedback-ask">
+        {t.feedbackAsk}{' '}
+        <a href={FEEDBACK_URL} target="_blank" rel="noreferrer" aria-label={`${t.feedbackAskLink} ${t.newTab}`}>{t.feedbackAskLink}</a>
+      </p>
 
       <section aria-labelledby="shared-title" className="panel">
         <h3 id="shared-title">{t.shared}</h3>

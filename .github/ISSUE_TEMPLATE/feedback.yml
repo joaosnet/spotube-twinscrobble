@@ -1,0 +1,33 @@
+name: Feedback / Sugestão / Sugerencia
+description: Ideas, opinions or anything to improve the plugin or the Audio Twin site. Ideias e opiniões. Ideas y opiniones.
+title: "[Feedback] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! Write in English, Portuguese or Spanish.
+        Obrigado por ajudar! Pode escrever em português. ¡Gracias! Puedes escribir en español.
+
+        **Never paste tokens, passwords or API keys here.** / **Nunca cole tokens, senhas ou chaves aqui.**
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about? / Sobre o quê? / ¿Sobre qué?
+      options:
+        - Audio Twin site / Site Gêmeo Musical
+        - TwinScrobble plugin (Spotube)
+        - Both / Os dois / Ambos
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback / Seu feedback / Tu opinión
+      description: What did you like, what was confusing, what is missing? / O que gostou, o que confundiu, o que falta?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea to improve it (optional) / Ideia de melhoria (opcional) / Idea de mejora (opcional)

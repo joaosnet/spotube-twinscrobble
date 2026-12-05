@@ -1,47 +1,49 @@
-# TwinScrobble + Gêmeo Musical
+# TwinScrobble + Audio Twin
 
-**PT-BR** · [English](#english)
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md)
 
-Dois projetos num repositório:
+Two projects in one repository:
 
-1. **[`plugin/`](plugin/)** — *TwinScrobble*, plugin para o **Spotube 6.1+** que envia o que você ouve para o **ListenBrainz** (grátis, o caminho principal) e, se você tiver chave de API, também para o **Last.fm**, ao mesmo tempo.
-2. **[`web/`](web/)** — *Gêmeo Musical*, site que acha a pessoa que ouve música como você, com compatibilidade, artistas em comum, o artista "fora da curva", uma "música de presente" e um card PNG para compartilhar.
+1. **[`plugin/`](plugin/)** — *TwinScrobble*, a **Spotube 6.1+** plugin that scrobbles what you play to **ListenBrainz** (free, the main path) and, if you have an API key, to **Last.fm** at the same time.
+2. **[`web/`](web/)** — *Audio Twin* (Gêmeo Musical), a web app that finds the person who listens to music like you do: compatibility, shared artists, the shared "off the beaten path" artist, a "gift song" and a shareable PNG card.
 
-![Resultado do Gêmeo Musical](docs/result.png)
+![Audio Twin result](docs/result.png)
 
-## Plugin TwinScrobble
+## TwinScrobble plugin
 
-### Instalar no Spotube 6.1
+### Install in Spotube 6.1
 
-1. Baixe `spotube-twinscrobble.smplug` na [página de releases](https://github.com/joaosnet/spotube-twinscrobble/releases/latest).
-2. No Spotube, abra **Configurações → Plugins** (Gerenciador de plugins) e use **Instalar de arquivo (.smplug)**.
-3. Confira as permissões pedidas (Network Requests, Persistent Storage e WebView, sem domínios de cookies) e instale.
-4. Na seção **In use**, escolha **TwinScrobble** para o scrobbling (*Logs what you listen to*) e clique em **Entrar**.
+1. Download `spotube-twinscrobble.smplug` from the [latest release](https://github.com/joaosnet/spotube-twinscrobble/releases/latest).
+2. In Spotube, open **Settings → Plugins** (Plugin Manager) and choose **Install from file (.smplug)**.
+3. Review the requested permissions (Network Requests, Persistent Storage and WebView, no cookie domains) and install.
+4. Under **In use**, pick **TwinScrobble** for scrobbling (*Logs what you listen to*) and press **Login**.
 
-### Conectar as contas
+To update the plugin, install the new file and **quit and reopen Spotube**: until it restarts, it keeps running the previous version.
 
-![Tela de login do plugin](docs/login.png)
+### Connect your accounts
 
-- **ListenBrainz** — crie uma conta grátis em [listenbrainz.org](https://listenbrainz.org/), abra [listenbrainz.org/settings](https://listenbrainz.org/settings/), copie o **User Token** e cole no plugin. O token é conferido em `GET /1/validate-token`.
-- **Last.fm (opcional)** — usuário e senha. A senha vai só para o Last.fm (`auth.getMobileSession`) e não fica salva; o plugin guarda só a sessão. Desde 1º de dezembro de 2026 o Last.fm só cria chave de API para assinantes do **Last.fm Pro**, e as versões publicadas deste plugin não trazem chave embutida. Se você tem o Pro, abra *"Usar minha própria conta de API do Last.fm"* e cole a **API key** e o **shared secret** criados em [last.fm/api/account/create](https://www.last.fm/api/account/create).
-- Sem o Pro, use só o ListenBrainz. Ele [importa seu histórico do Last.fm](https://listenbrainz.org/settings/import/), e o plugin oficial [Last.fm do Spotube](https://github.com/team-spotube/spotube-plugin-lastfm) usa a chave da equipe do Spotube. O Spotube aceita só um plugin de scrobbling por vez: escolha este para o ListenBrainz ou o oficial para o Last.fm.
-- Pode usar só um dos dois. Cada serviço pode ser desconectado sozinho na mesma tela; **Sair** no Spotube desconecta os dois.
+![Plugin sign-in page](docs/login.png)
 
-### Como funciona
+- **ListenBrainz** — create a free account at [listenbrainz.org](https://listenbrainz.org/), open [listenbrainz.org/settings](https://listenbrainz.org/settings/), copy your **User Token** and paste it into the plugin. The token is checked with `GET /1/validate-token`.
+- **Last.fm (optional)** — user name and password. The password goes only to Last.fm (`auth.getMobileSession`) and is not stored; the plugin keeps only the session. Since 1 December 2026 Last.fm creates API keys only for **Last.fm Pro** subscribers, and the published builds of this plugin embed no key. With Pro, open *"Use my own Last.fm API account"* and paste the **API key** and **shared secret** from [last.fm/api/account/create](https://www.last.fm/api/account/create).
+- Without Pro, use ListenBrainz alone. It can [import your Last.fm history](https://listenbrainz.org/settings/import/), and the official [Spotube Last.fm plugin](https://github.com/team-spotube/spotube-plugin-lastfm) uses the Spotube team's key. Spotube allows one scrobbling plugin at a time: pick this one for ListenBrainz or the official one for Last.fm.
+- Either service works alone. Each one can be disconnected on its own from the same page; **Logout** in Spotube disconnects both.
 
-- O Spotube chama o plugin quando a faixa conta como scrobble (metade da música ou 4 minutos). Nesse momento o plugin envia **tocando agora** (`playing_now` / `track.updateNowPlaying`) e o **scrobble** (`single` com `listened_at` / `track.scrobble`).
-- Os serviços rodam em paralelo e isolados: se um cair, demorar mais de 20 s ou pedir pausa (`HTTP 429` / `X-RateLimit-Reset-In`), o outro continua e o player nunca trava.
-- O que não foi entregue fica numa fila por serviço (até 500 faixas) e é reenviado no próximo envio bem-sucedido — no ListenBrainz como `import`, no Last.fm em lotes de 50 (o Last.fm ignora faixas com mais de 14 dias).
-- Todas as chamadas mandam `User-Agent: SpotubeTwinScrobble/<versão> (https://github.com/joaosnet/spotube-twinscrobble)`.
-- A tela de login fala com o plugin por dois caminhos: a ponte do WebView e uma leitura periódica da própria página. Assim o login funciona mesmo quando a ponte não fica pronta (o erro *"The app connection is not ready"*).
+### How it works
 
-**Limites conhecidos**
+- Spotube calls the plugin when a play qualifies as a scrobble (half the track or 4 minutes). At that point the plugin sends **now playing** (`playing_now` / `track.updateNowPlaying`) and the **scrobble** (`single` with `listened_at` / `track.scrobble`).
+- Services run in parallel and isolated: if one is down, takes longer than 20 s or asks to slow down (`HTTP 429` / `X-RateLimit-Reset-In`), the other carries on and the player never stalls.
+- Undelivered plays wait in a per-service queue (up to 500 tracks) and are resent after the next successful request — to ListenBrainz as `import`, to Last.fm in batches of 50 (Last.fm drops plays older than 14 days).
+- Every request sends `User-Agent: SpotubeTwinScrobble/<version> (https://github.com/joaosnet/spotube-twinscrobble)`.
+- The sign-in page talks to the plugin in two ways: the WebView bridge and periodic polling of the page itself, so sign-in works even when the bridge never becomes ready (the *"The app connection is not ready"* error).
 
-- A API de plugins do Spotube (0.2.0) só avisa o plugin quando a faixa já conta como scrobble; não há aviso no início da música. Por isso o "tocando agora" aparece a partir desse ponto e dura só o tempo que falta da faixa; na primeira metade da música seguinte, ele fica vazio.
-- Token e sessão ficam no armazenamento de plugins do Spotube, sem criptografia própria do plugin. Nunca são escritos em logs.
-- Não há seção "Música do seu Gêmeo" dentro do Spotube: isso exigiria a capacidade `metadata`, que transformaria o plugin num provedor de catálogo e substituiria o atual. Toda a parte visual fica no site.
+**Known limits**
 
-### Compilar
+- Spotube's plugin API (0.2.0) only notifies the plugin when a play qualifies; there is no event when a track starts or is skipped. So *now playing* appears from that point and lasts only for the rest of the track; during the first half of the next track it is empty.
+- Token and session live in Spotube's plugin storage, without extra encryption by the plugin. They are never written to logs.
+- There is no "your twin's music" section inside Spotube: it would need the `metadata` capability, which would turn the plugin into a catalogue provider and replace your current one. The visual part lives in the web app.
+
+### Build
 
 ```bash
 cd plugin
@@ -49,86 +51,39 @@ cd plugin
 # → plugin/spotube_plugin_twinscrobble/build/distributions/plugin-production.smplug
 ```
 
-Requer JDK 21+. Quem tem uma chave de API do Last.fm (Last.fm Pro) pode embuti-la no próprio build com `plugin/local.properties` (`LASTFM_API_KEY`, `LASTFM_API_SECRET`).
+Requires JDK 21+. If you have a Last.fm API key (Last.fm Pro), you can embed it in your own build with `plugin/local.properties` (`LASTFM_API_KEY`, `LASTFM_API_SECRET`).
 
-## Site Gêmeo Musical
+## Audio Twin web app
 
-No ar em **https://joaosnet.github.io/spotube-twinscrobble/**.
+Live at **https://joaosnet.github.io/spotube-twinscrobble/**.
 
-- Informe seu usuário do **ListenBrainz** (sem senha). O **Last.fm** é opcional e fica num bloco recolhido, porque ler perfis do Last.fm exige chave de API (só para assinantes Pro). Com os dois, as estatísticas são unidas sem contar a mesma música duas vezes.
-- **Encontrar meu gêmeo**: pelo ListenBrainz usa `similar-users` e compara as estatísticas de artistas; só com Last.fm compara você com seus amigos (o Last.fm não tem lista pública de semelhantes).
-- **Comparar com alguém**: compara dois perfis e gera um **link de convite** (`?with=lb:usuario` ou `?with=lfm:usuario`).
-- **Modo demo**: dados de exemplo para testar tudo mesmo com conta nova.
-- **Card PNG** 1080×1350 para compartilhar, e link para o perfil do gêmeo.
-- Português e inglês.
+- Enter your **ListenBrainz** user name (no password). **Last.fm** is optional and folded away, because reading Last.fm profiles needs an API key (Pro subscribers only). With both, statistics are merged without counting the same song twice.
+- **Find my twin**: with ListenBrainz it uses `similar-users` and compares artist statistics; with Last.fm only, it ranks your friends (Last.fm has no public similar-users list).
+- **Compare with someone**: compares two profiles and creates an **invite link** (`?with=lb:user` or `?with=lfm:user`).
+- **Demo mode**: example data to try everything, even with a new account. New ListenBrainz accounts take a few days to get statistics.
+- **PNG card** 1080×1350 to share, plus a link to your twin's profile.
+- Portuguese and English, picked from the browser language.
 
 | | |
 |---|---|
-| ![Formulário](docs/form.png) | ![Card PNG](docs/card.png) |
+| ![Form](docs/form.png) | ![PNG card](docs/card.png) |
 
-**Como os números são calculados**
+**How the numbers are computed**
 
-- *Compatibilidade*: similaridade de cosseno entre as listas de artistas dos dois, com contagens em escala logarítmica (0–100%).
-- *Núcleo do gosto*: o artista em comum com maior participação para os dois.
-- *Fora da curva*: o artista em comum mais fundo nas duas listas.
-- *Música de presente*: a faixa mais ouvida pelo gêmeo que você ainda não ouviu (de preferência de um artista em comum); sem isso, uma recomendação do ListenBrainz.
-- O site publicado não traz chave do Last.fm. Quem tem o Last.fm Pro pode colar a própria chave, que fica só no navegador. Sem chave, tudo funciona pelo ListenBrainz e o Last.fm é ignorado com um aviso. Quem hospedar o site pode embutir uma chave com `VITE_LASTFM_API_KEY` no build.
+- *Compatibility*: cosine similarity between both artist lists, using log-scaled play counts (0–100%).
+- *Core of your taste*: the shared artist with the highest share for both of you.
+- *Off the beaten path*: the shared artist deepest in both lists.
+- *Gift song*: your twin's most played track that you haven't heard (preferably by a shared artist); otherwise, a ListenBrainz recommendation.
+- The published site has no Last.fm key. Last.fm Pro users can paste their own key, which stays in their browser. Without a key, everything works through ListenBrainz and Last.fm is skipped with a notice. Anyone hosting the site can embed a key with `VITE_LASTFM_API_KEY` at build time.
 
-### Rodar localmente
+### Run locally
 
 ```bash
 cd web
 npm ci
 npm run dev          # http://localhost:5173
-npm test             # testes unitários e de integração (Vitest)
-npm run test:e2e     # build + Playwright com APIs simuladas
-```
-
-## Licença
-
-[AGPL-3.0-or-later](LICENSE).
-
----
-
-<a id="english"></a>
-
-# English
-
-Two projects in one repository:
-
-1. **[`plugin/`](plugin/)** — *TwinScrobble*, a **Spotube 6.1+** plugin that scrobbles your plays to **ListenBrainz** (free, the main path) and, if you have an API key, to **Last.fm** at the same time.
-2. **[`web/`](web/)** — *Audio Twin* (Gêmeo Musical), a web app that finds your musical twin: compatibility, shared artists, the shared "off the beaten path" artist, a "gift song" and a shareable PNG card.
-
-## TwinScrobble plugin
-
-**Install:** download `spotube-twinscrobble.smplug` from the [latest release](https://github.com/joaosnet/spotube-twinscrobble/releases/latest), then in Spotube open **Settings → Plugins** (Plugin Manager) → **Install from file (.smplug)**, review the permissions, pick **TwinScrobble** for scrobbling under **In use** (*Logs what you listen to*) and press **Login**.
-
-**Accounts**
-
-- **ListenBrainz** — paste the **User Token** from [listenbrainz.org/settings](https://listenbrainz.org/settings/) (checked with `GET /1/validate-token`).
-- **Last.fm (optional)** — user name and password. The password goes only to Last.fm (`auth.getMobileSession`) and is not stored. Since 1 December 2026 Last.fm creates API keys only for **Last.fm Pro** subscribers, and the published builds of this plugin embed no key. With Pro, open *"Use my own Last.fm API account"* and paste the API key and shared secret from [last.fm/api/account/create](https://www.last.fm/api/account/create).
-- Without Pro, use ListenBrainz alone: it can [import your Last.fm history](https://listenbrainz.org/settings/import/). The official [Spotube Last.fm plugin](https://github.com/team-spotube/spotube-plugin-lastfm) uses the Spotube team's key; Spotube allows one scrobbling plugin at a time, so pick this one for ListenBrainz or the official one for Last.fm.
-- Either service works alone and can be disconnected on its own.
-
-**Behaviour**
-
-- When Spotube reports a qualifying play (half the track or 4 minutes), the plugin sends *now playing* and the *scrobble* to every connected service.
-- Services run in parallel and isolated: a failure, a 20 s timeout or a rate limit (`HTTP 429`, `X-RateLimit-Reset-In`) on one never affects the other or the player.
-- Undelivered plays are queued per service (up to 500) and retried after the next successful request.
-- The sign-in page talks to the plugin through the WebView bridge *and* through page polling, so it works even when the bridge never becomes ready ("The app connection is not ready").
-
-**Known limits:** plugin API 0.2.0 only notifies the plugin when a play qualifies, so *now playing* starts at that point and lasts only for the rest of the track (it is empty during the first half of the next one); credentials live in Spotube's plugin storage without extra encryption (never logged); a "your twin's music" section inside Spotube would need the `metadata` capability, which would replace your catalogue provider, so the twin experience lives in the web app.
-
-**Build:** `cd plugin && ./gradlew :spotube_plugin_twinscrobble:check :spotube_plugin_twinscrobble:packageProductionPlugin` (JDK 21+).
-
-## Audio Twin web app
-
-Live at **https://joaosnet.github.io/spotube-twinscrobble/**. Enter your ListenBrainz user name (no password). Last.fm is optional and folded away, because reading Last.fm profiles needs an API key (Pro subscribers only). ListenBrainz twins come from `similar-users`; with Last.fm only, your friends are ranked by compatibility. Compare with anyone and share an invite link, try **Demo mode** with example data, and download a 1080×1350 PNG card. Portuguese and English.
-
-Compatibility is the cosine similarity of both artist lists using log-scaled play counts. The core artist is the shared artist with the highest share for both; the outlier is the shared artist deepest in both lists; the gift song is your twin's most played track you haven't heard.
-
-```bash
-cd web && npm ci && npm run dev    # npm test · npm run test:e2e
+npm test             # unit and integration tests (Vitest)
+npm run test:e2e     # build + Playwright with mocked APIs
 ```
 
 ## License

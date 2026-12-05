@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths: ['web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
+  # Dependabot merges (made by the Actions token) do not trigger the push event above,
+  # so the site is also rebuilt weekly from main.
+  schedule:
+    - cron: '47 6 * * 2'
 
 permissions:
   contents: read

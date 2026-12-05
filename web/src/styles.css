@@ -36,6 +36,8 @@ a { color: var(--focus); }
 }
 
 .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+/* Compact layout when shown inside the TwinScrobble plugin page (?embed=1). */
+.embed .top, .embed .intro > h1 { display: none; }
 .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; letter-spacing: 0.02em; }
 .logo {
   inline-size: 2rem; block-size: 1.4rem; display: inline-block;

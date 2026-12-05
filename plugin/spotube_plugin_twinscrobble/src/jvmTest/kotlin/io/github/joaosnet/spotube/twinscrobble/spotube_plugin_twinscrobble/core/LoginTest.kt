@@ -56,6 +56,7 @@ class LoginTest {
         val status = s.controller.handle(LoginMessage(action = "save", lbToken = "bad"))
 
         assertFalse(status.listenbrainz!!.ok)
+        assertEquals("lb-token-invalid", status.listenbrainz!!.code)
         assertNull(s.storage.values[StorageKeys.LB_TOKEN])
     }
 
@@ -77,8 +78,19 @@ class LoginTest {
         val s = Setup(builtIn = null)
         val status = s.controller.handle(LoginMessage(action = "save", lfmUser = "joao", lfmPassword = "right"))
 
-        assertEquals(ServiceResult(false, "lastfm-key-missing"), status.lastfm)
+        assertEquals(ServiceResult(false, "lastfm-key-missing", "lastfm-key-missing"), status.lastfm)
         assertTrue(s.http.requests.isEmpty())
+    }
+
+    @Test
+    fun statusActionOnlyReportsState() = runTest {
+        val s = Setup()
+        s.controller.handle(LoginMessage(action = "save", lbToken = "good"))
+        val status = s.controller.handle(LoginMessage(action = "status"))
+
+        assertEquals("joao", status.listenbrainzUser)
+        assertNull(status.listenbrainz)
+        assertFalse(status.done)
     }
 
     @Test
@@ -88,6 +100,7 @@ class LoginTest {
 
         assertTrue(status.listenbrainz!!.ok)
         assertEquals("Last.fm rejected the user name or password", status.lastfm!!.message)
+        assertEquals("lfm-failed", status.lastfm!!.code)
         assertEquals("joao", status.listenbrainzUser)
         assertNull(status.lastfmUser)
     }

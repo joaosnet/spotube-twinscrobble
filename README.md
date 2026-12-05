@@ -43,7 +43,7 @@ To update the plugin, install the new file and **quit and reopen Spotube**: unti
 
 - Spotube's plugin API (0.2.0) only notifies the plugin when a play qualifies; there is no event when a track starts or is skipped. So *now playing* appears from that point and lasts only for the rest of the track; during the first half of the next track it is empty.
 - Token and session live in Spotube's plugin storage, without extra encryption by the plugin. They are never written to logs.
-- There is no "your twin's music" section inside Spotube: it would need the `metadata` capability, which would turn the plugin into a catalogue provider and replace your current one. The visual part lives in the web app.
+- Spotube has no place where a plugin can add its own screen (the `metadata` ability would turn the plugin into a catalogue provider and replace your current one). So your twin shows in the **My twin** tab of the plugin's own page and in the web app.
 
 ### Build
 
@@ -90,9 +90,31 @@ npm run test:e2e     # build + Playwright with mocked APIs
 
 ## Roadmap
 
-- **Find your twin inside Spotube.** A "My twin" tab in Spotube itself, showing your audio twin, shared artists and the gift song without leaving the player. Two possible paths:
-  - *Near term:* a "My twin" tab on the plugin's own page (the one opened by **Login**), which already runs in Spotube's WebView and can read ListenBrainz directly.
-  - *Full integration:* a real Spotube screen. Today's plugin API (0.2.0) has no way for a plugin to add a screen; the only option, the `metadata` capability, would replace your catalogue provider. This needs a new extension point in Spotube, which we plan to propose to the Spotube team.
+### Find your twin inside Spotube
+
+- **Done (ships in 0.1.2):** a **My twin** tab on the plugin's own page (the one opened by **Login**). It shows your twin, shared artists and the gift song without leaving the player.
+- **Next: a "Plugins" area in Spotube.** Today's plugin API (0.2.0) has four abilities (`metadata`, `audio`, `lyrics`, `scrobble`), and none lets a plugin add a screen. We will propose to the Spotube team a new, non-exclusive `page` ability: a plugin declares a page (title, icon), and Spotube lists the pages of installed plugins in one place, for example a **Plugins** entry in the sidebar or a clickable plugin card (related: [team-spotube/spotube#3194](https://github.com/team-spotube/spotube/issues/3194)). Spotube opens the page in the WebView that plugins already use. TwinScrobble would use it for **Find my twin**, and other plugins for their own pages. We will send the proposal after the 0.1.2 release.
+
+### Spotify, alongside ListenBrainz and Last.fm *(being designed)*
+
+Goal: people who listen on Spotify can find their twin too, and anyone using both Spotify and Spotube gets one combined profile.
+
+What shapes the design:
+
+- Spotify has no scrobbling API, and plays in Spotube never reach your Spotify history, because Spotube streams the audio from other sources.
+- Since February 2026, a Spotify app in Development Mode serves at most 5 users, and its owner needs Premium ([TechCrunch](https://techcrunch.com/2026/02/06/spotify-changes-developer-mode-api-to-require-premium-accounts-limits-test-users/), [Spotify](https://developer.spotify.com/blog/2026-07-23-web-api-quota-updates)). Extended Quota needs a registered business with 250,000 monthly users. A "Sign in with Spotify" button for everyone is therefore out of reach for this project.
+- ListenBrainz already covers Spotify in two ways: it can link your Spotify account and record your Spotify plays, and it can import Spotify's *Extended streaming history* file ([add data](https://listenbrainz.org/add-data/)).
+
+Plan, in order:
+
+1. **Plugin:** a **Spotify** card on the sign-in page that explains and opens ListenBrainz's Spotify link and history import. Your plays in the Spotify app and in Spotube then land in the same ListenBrainz profile, which the twin search reads. The plugin never handles Spotify credentials.
+2. **Site:** the same hint in the form ("Listen on Spotify? Link it to ListenBrainz").
+3. **Site, "Use my Spotify file":** pick the JSON files of your Spotify data export. The browser reads them on your device and uploads nothing. The site builds your artist profile from them and then:
+   - compares it with any ListenBrainz or Last.fm user;
+   - finds twin candidates among the top listeners of your artists, using ListenBrainz's public [artist listeners](https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html) statistics (artist names are matched to MusicBrainz IDs first).
+4. **Not planned:** our own Spotify sign-in, because of the limits above. We will revisit it if Spotify relaxes them.
+
+Open questions: how well artist names from the Spotify file match MusicBrainz; duplicate plays when the same history comes from both the Spotify link and the file import; whether ListenBrainz's Spotify link keeps working under Spotify's 2026 rules.
 
 Ideas for the roadmap are welcome through [feedback](#feedback).
 

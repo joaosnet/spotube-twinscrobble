@@ -43,7 +43,7 @@ Para atualizar o plugin, instale o arquivo novo e **feche e abra o Spotube**: at
 
 - A API de plugins do Spotube (0.2.0) só avisa o plugin quando a faixa já conta como scrobble; não há aviso no início da música nem quando ela é pulada. Por isso o "tocando agora" aparece a partir desse ponto e dura só o tempo que falta da faixa; na primeira metade da música seguinte, ele fica vazio.
 - Token e sessão ficam no armazenamento de plugins do Spotube, sem criptografia própria do plugin. Nunca são escritos em logs.
-- Não há seção "Música do seu Gêmeo" dentro do Spotube: isso exigiria a capacidade `metadata`, que transformaria o plugin num provedor de catálogo e substituiria o atual. Toda a parte visual fica no site.
+- O Spotube não tem um lugar onde um plugin possa criar a própria tela (a habilidade `metadata` transformaria o plugin num provedor de catálogo e substituiria o atual). Por isso o gêmeo aparece na aba **Meu gêmeo** da tela do próprio plugin e no site.
 
 ### Compilar
 
@@ -90,9 +90,31 @@ npm run test:e2e     # build + Playwright com APIs simuladas
 
 ## Próximos passos
 
-- **Achar o gêmeo dentro do Spotube.** Uma aba "Meu gêmeo" no próprio Spotube, com seu gêmeo musical, os artistas em comum e a música de presente, sem sair do player. Há dois caminhos:
-  - *Curto prazo:* uma aba "Meu gêmeo" na própria tela do plugin (a que abre em **Entrar**), que já roda no WebView do Spotube e pode ler o ListenBrainz direto.
-  - *Integração completa:* uma tela de verdade no Spotube. A API de plugins atual (0.2.0) não deixa um plugin criar telas; a única opção, a capacidade `metadata`, substituiria o seu provedor de catálogo. Isso precisa de um novo ponto de extensão no Spotube, que pretendemos propor à equipe do Spotube.
+### Achar o gêmeo dentro do Spotube
+
+- **Feito (sai na 0.1.2):** uma aba **Meu gêmeo** na própria tela do plugin (a que abre em **Entrar**), com seu gêmeo, os artistas em comum e a música de presente, sem sair do player.
+- **Próximo: uma área "Plugins" no Spotube.** A API de plugins atual (0.2.0) tem quatro habilidades (`metadata`, `audio`, `lyrics`, `scrobble`), e nenhuma deixa um plugin criar uma tela. Vamos propor à equipe do Spotube uma nova habilidade `page`, que não exclui as outras: o plugin declara uma página (título e ícone), e o Spotube reúne as páginas dos plugins instalados num só lugar, por exemplo um item **Plugins** na barra lateral ou o cartão do plugin clicável (relacionado: [team-spotube/spotube#3194](https://github.com/team-spotube/spotube/issues/3194)). O Spotube abre a página no WebView que os plugins já usam. O TwinScrobble a usaria para **Encontrar meu gêmeo**, e outros plugins para as próprias telas. A proposta sai depois da versão 0.1.2.
+
+### Spotify junto com ListenBrainz e Last.fm *(em desenho)*
+
+Objetivo: quem ouve no Spotify também acha o seu gêmeo, e quem usa Spotify e Spotube fica com um perfil só, somando os dois.
+
+O que define o desenho:
+
+- O Spotify não tem API de scrobble, e o que você toca no Spotube nunca entra no histórico do Spotify, porque o Spotube busca o áudio em outras fontes.
+- Desde fevereiro de 2026, um app do Spotify em modo de desenvolvimento atende no máximo 5 usuários, e o dono precisa do Premium ([TechCrunch](https://techcrunch.com/2026/02/06/spotify-changes-developer-mode-api-to-require-premium-accounts-limits-test-users/), [Spotify](https://developer.spotify.com/blog/2026-07-23-web-api-quota-updates)). A cota estendida exige empresa registrada com 250 mil usuários por mês. Um botão "Entrar com Spotify" para todo mundo fica fora do alcance deste projeto.
+- O ListenBrainz já cobre o Spotify de dois jeitos: liga a sua conta do Spotify e registra o que você ouve lá, e importa o arquivo *Histórico de streaming estendido* do Spotify ([adicionar dados](https://listenbrainz.org/add-data/)).
+
+Plano, nesta ordem:
+
+1. **Plugin:** um cartão **Spotify** na tela de entrar, que explica e abre a ligação do Spotify e a importação do histórico no ListenBrainz. Assim, o que você ouve no app do Spotify e no Spotube cai no mesmo perfil do ListenBrainz, que a busca do gêmeo lê. O plugin nunca lida com credenciais do Spotify.
+2. **Site:** a mesma dica no formulário ("Ouve no Spotify? Ligue ao ListenBrainz").
+3. **Site, "Usar meu arquivo do Spotify":** você escolhe os arquivos JSON da exportação de dados do Spotify. O navegador lê tudo no seu aparelho e não envia nada. O site monta seu perfil de artistas e então:
+   - compara com qualquer usuário do ListenBrainz ou do Last.fm;
+   - procura candidatos a gêmeo entre os maiores ouvintes dos seus artistas, pelas estatísticas públicas de [ouvintes por artista](https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html) do ListenBrainz (antes, os nomes dos artistas são ligados aos IDs do MusicBrainz).
+4. **Fora do plano:** um login próprio com o Spotify, pelos limites acima. Revemos se o Spotify afrouxar as regras.
+
+Dúvidas em aberto: se os nomes de artistas do arquivo do Spotify batem bem com o MusicBrainz; plays duplicados quando o mesmo histórico vem da ligação com o Spotify e da importação do arquivo; se a ligação do ListenBrainz com o Spotify continua funcionando com as regras de 2026.
 
 Ideias para os próximos passos são bem-vindas pelo [feedback](#feedback).
 

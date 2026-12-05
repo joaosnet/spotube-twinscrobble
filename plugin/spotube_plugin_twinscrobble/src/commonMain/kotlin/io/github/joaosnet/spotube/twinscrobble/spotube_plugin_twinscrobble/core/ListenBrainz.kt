@@ -15,7 +15,8 @@ import org.spotube.plugin_interfaces.host_apis.PersistedStorageAPI
 sealed interface TokenCheck {
     data class Valid(val userName: String) : TokenCheck
     data class Invalid(val message: String) : TokenCheck
-    data class Unavailable(val message: String) : TokenCheck
+    /** [busy]: ListenBrainz answered but asked to wait (HTTP 429) or failed on its side (5xx). */
+    data class Unavailable(val message: String, val busy: Boolean = false) : TokenCheck
 }
 
 /** Thin client for the ListenBrainz API (https://listenbrainz.readthedocs.io). */
@@ -36,8 +37,8 @@ class ListenBrainzClient(
         } catch (error: Exception) {
             return TokenCheck.Unavailable("Could not reach ListenBrainz: ${error.message ?: error::class.simpleName}")
         }
-        if (response.statusCode == 429) return TokenCheck.Unavailable("ListenBrainz is rate limiting requests; try again in a minute")
-        if (response.statusCode >= 500) return TokenCheck.Unavailable("ListenBrainz returned HTTP ${response.statusCode}")
+        if (response.statusCode == 429) return TokenCheck.Unavailable("ListenBrainz is rate limiting requests; try again in a minute", busy = true)
+        if (response.statusCode >= 500) return TokenCheck.Unavailable("ListenBrainz returned HTTP ${response.statusCode}", busy = true)
         val parsed = runCatching {
             Twinscrobble.json.decodeFromString(LbValidateTokenResponse.serializer(), response.body.orEmpty())
         }.getOrNull() ?: return TokenCheck.Unavailable("Unexpected ListenBrainz answer (HTTP ${response.statusCode})")

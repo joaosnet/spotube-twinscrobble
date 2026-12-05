@@ -1,5 +1,6 @@
 package io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.core
 
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -50,6 +51,8 @@ class LoginController(
     private val lastfmCredentials: suspend () -> LastfmCredentials?,
     private val hasBuiltInLastfmKey: () -> Boolean,
     private val onLoginStateChanged: suspend () -> Unit,
+    /** A stuck request must not leave the page waiting forever; each service gets this long. */
+    private val serviceTimeoutMs: Long = 30_000L,
 ) {
     suspend fun handle(message: LoginMessage): LoginStatus = when (message.action) {
         "save" -> save(message)
@@ -82,9 +85,14 @@ class LoginController(
     )
 
     private suspend fun save(message: LoginMessage): LoginStatus {
-        val lbResult = message.lbToken?.trim()?.takeIf(String::isNotEmpty)?.let { saveListenBrainz(it) }
-        val lfmResult = message.lfmUser?.trim()?.takeIf(String::isNotEmpty)?.let {
-            saveLastfm(it, message.lfmPassword.orEmpty(), message.lfmApiKey?.trim(), message.lfmApiSecret?.trim())
+        val lbResult = message.lbToken?.trim()?.takeIf(String::isNotEmpty)?.let { token ->
+            withTimeoutOrNull(serviceTimeoutMs) { saveListenBrainz(token) }
+                ?: ServiceResult(false, "ListenBrainz did not answer in time", "lb-timeout")
+        }
+        val lfmResult = message.lfmUser?.trim()?.takeIf(String::isNotEmpty)?.let { user ->
+            withTimeoutOrNull(serviceTimeoutMs) {
+                saveLastfm(user, message.lfmPassword.orEmpty(), message.lfmApiKey?.trim(), message.lfmApiSecret?.trim())
+            } ?: ServiceResult(false, "Last.fm did not answer in time", "lfm-timeout")
         }
         if (lbResult == null && lfmResult == null) {
             return status(
@@ -104,7 +112,7 @@ class LoginController(
                 ServiceResult(true, check.userName)
             }
             is TokenCheck.Invalid -> ServiceResult(false, "ListenBrainz: ${check.message}", "lb-token-invalid")
-            is TokenCheck.Unavailable -> ServiceResult(false, check.message, "lb-unavailable")
+            is TokenCheck.Unavailable -> ServiceResult(false, check.message, if (check.busy) "lb-busy" else "lb-unavailable")
         }
 
     private suspend fun saveLastfm(user: String, password: String, apiKey: String?, apiSecret: String?): ServiceResult {

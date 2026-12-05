@@ -13,8 +13,9 @@ export function inviteLink(base: string, inviter: Other): string {
 
 /**
  * Launch options from the URL, used by the TwinScrobble plugin page inside Spotube:
- * `?lb=<user>` searches that ListenBrainz user's twin right away, `lang=pt|en` picks the
- * language and `embed=1` shows the compact layout.
+ * `lb=<user>` searches that ListenBrainz user's twin right away, `lang=pt|en` picks the
+ * language and `embed=1` shows the compact layout. The plugin puts them after `#`, so the user
+ * name never reaches the server; `?lb=` from plugin 0.1.1 still works.
  */
 export interface Launch {
   lb?: string;
@@ -22,8 +23,9 @@ export interface Launch {
   embed: boolean;
 }
 
-export function readLaunch(search: string): Launch {
+export function readLaunch(search: string, hash = ''): Launch {
   const params = new URLSearchParams(search);
+  new URLSearchParams(hash.replace(/^#/, '')).forEach((value, key) => params.set(key, value));
   const lb = params.get('lb')?.trim();
   const lang = params.get('lang');
   return {

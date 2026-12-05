@@ -43,7 +43,7 @@ Para atualizar o plugin, instale o arquivo novo e **feche e abra o Spotube**: at
 
 - A API de plugins do Spotube (0.2.0) só avisa o plugin quando a faixa já conta como scrobble; não há aviso no início da música nem quando ela é pulada. Por isso o "tocando agora" aparece a partir desse ponto e dura só o tempo que falta da faixa; na primeira metade da música seguinte, ele fica vazio.
 - Token e sessão ficam no armazenamento de plugins do Spotube, sem criptografia própria do plugin. Nunca são escritos em logs.
-- O Spotube não tem um lugar onde um plugin possa criar a própria tela (a habilidade `metadata` transformaria o plugin num provedor de catálogo e substituiria o atual). Por isso o gêmeo aparece na aba **Meu gêmeo** da tela do próprio plugin e no site.
+- O Spotube não tem um lugar onde um plugin possa criar a própria tela (a habilidade `metadata` transformaria o plugin num provedor de catálogo e substituiria o atual). Por isso o gêmeo aparece na aba **Meu gêmeo** da tela do próprio plugin e no site. Essa aba carrega o site de `joaosnet.github.io` com o seu usuário do ListenBrainz depois do `#`, parte do endereço que não vai para o servidor.
 
 ### Compilar
 

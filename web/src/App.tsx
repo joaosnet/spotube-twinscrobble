@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { dictionaries, errorMessage, initialLang, type Lang } from './i18n';
 import { cardModel, downloadBlob, renderCardPng, safeFileName } from './lib/card';
 import { demoResult } from './lib/demo';
+import { ApiError } from './lib/http';
 import { inviteLink, readInvite, readLaunch } from './lib/invite';
 import { LastfmApi } from './lib/lastfm';
 import { otherSites } from './lib/otherSites';
@@ -13,8 +14,8 @@ type Mode = 'find' | 'compare';
 type Status =
   | { kind: 'idle' }
   | { kind: 'loading'; previous?: TwinResult }
-  | { kind: 'error'; message: string; previous?: TwinResult }
-  | { kind: 'done'; result: TwinResult; note?: string };
+  | { kind: 'error'; message: string; transient?: boolean; previous?: TwinResult }
+  | { kind: 'done'; result: TwinResult; note?: string; auto?: boolean };
 
 // Feedback goes to GitHub issue forms (.github/ISSUE_TEMPLATE): no backend and nothing collected by the site.
 const REPO_URL = 'https://github.com/joaosnet/spotube-twinscrobble';
@@ -31,7 +32,7 @@ const store = {
 const SERVICE_NAME = { listenbrainz: 'ListenBrainz', lastfm: 'Last.fm', demo: 'Demo' } as const;
 
 export default function App() {
-  const launch = useMemo(() => readLaunch(window.location.search), []);
+  const launch = useMemo(() => readLaunch(window.location.search, window.location.hash), []);
   const [lang, setLang] = useState<Lang>(() => launch.lang ?? initialLang());
   const t = dictionaries[lang];
   const invite = useMemo(() => readInvite(window.location.search), []);
@@ -57,27 +58,48 @@ export default function App() {
   );
 
   // Opened from the plugin page with ?lb=<user>: compact layout and search right away (once).
+  // Until the user asks for the form, a short panel stands in its place, so the answer, or the
+  // reason there is none, is the first thing on a small screen.
+  const [quick, setQuick] = useState(Boolean(launch.lb) && !invite);
+  const launchSearch = (auto: boolean) => run(() => findTwin(apis, { listenbrainz: launch.lb }), undefined, auto);
   const launched = useRef(false);
   useEffect(() => {
     document.documentElement.classList.toggle('embed', launch.embed);
     if (launched.current || !launch.lb || invite) return;
     launched.current = true;
-    void run(() => findTwin(apis, { listenbrainz: launch.lb }));
+    void launchSearch(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // "Search another user" swaps the short panel for the form: the focus goes to the field to change.
+  const lbInput = useRef<HTMLInputElement>(null);
+  const focusForm = useRef(false);
+  useEffect(() => {
+    if (quick || !focusForm.current) return;
+    focusForm.current = false;
+    lbInput.current?.focus();
+    lbInput.current?.select();
+  }, [quick]);
+  function openForm() {
+    focusForm.current = true;
+    setQuick(false);
+    setStatus({ kind: 'idle' });
+  }
 
   const identity = (): Identity => ({
     listenbrainz: lbUser.trim() || undefined,
     lastfm: lfmUser.trim() || undefined,
   });
 
-  async function run(task: () => Promise<TwinResult>, previous?: TwinResult) {
+  async function run(task: () => Promise<TwinResult>, previous?: TwinResult, auto = false) {
     setStatus({ kind: 'loading', previous });
     const skippedLastfm = Boolean(lfmUser.trim() && lbUser.trim() && !apis.lfm.hasKey);
     try {
-      setStatus({ kind: 'done', result: await task(), note: skippedLastfm ? t.lfmSkipped : undefined });
+      setStatus({ kind: 'done', result: await task(), note: skippedLastfm ? t.lfmSkipped : undefined, auto });
     } catch (error) {
-      setStatus({ kind: 'error', message: errorMessage(t, error), previous });
+      // Another try can help, unless the answer was "no such user" or "no data yet".
+      const transient = !(error instanceof ApiError) || !['not-found', 'no-data'].includes(error.code);
+      setStatus({ kind: 'error', message: errorMessage(t, error), transient, previous });
     }
   }
 
@@ -125,7 +147,18 @@ export default function App() {
       </header>
 
       <main>
-        {!shown && (
+        {!shown && quick && (
+          <Launch
+            t={t}
+            user={launch.lb ?? ''}
+            error={status.kind === 'error' ? status : undefined}
+            onRetry={() => void launchSearch(false)}
+            onDemo={() => setStatus({ kind: 'done', result: demoResult() })}
+            onForm={openForm}
+          />
+        )}
+
+        {!shown && !quick && (
           <section className="intro" aria-labelledby="title">
             <h1 id="title">{t.appName}</h1>
             <p className="lead">{t.tagline}</p>
@@ -148,7 +181,7 @@ export default function App() {
                 <p className="hint" id={ids.hint}>{t.accountsHint}</p>
                 <div className="field">
                   <label htmlFor={ids.lb}>{t.lbUser}</label>
-                  <input id={ids.lb} name="listenbrainz" value={lbUser} onChange={(e) => setLbUser(e.target.value)}
+                  <input id={ids.lb} name="listenbrainz" ref={lbInput} value={lbUser} onChange={(e) => setLbUser(e.target.value)}
                     autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} aria-describedby={ids.hint} />
                 </div>
                 <details className="settings" open={lastfmOpen}>
@@ -226,8 +259,9 @@ export default function App() {
             lang={lang}
             loading={status.kind === 'loading'}
             message={status.kind === 'error' ? status.message : status.kind === 'done' ? status.note : undefined}
+            moveFocus={!(status.kind === 'done' && status.auto)}
             onPick={pickCandidate}
-            onReset={() => setStatus({ kind: 'idle' })}
+            onReset={() => { setQuick(false); setStatus({ kind: 'idle' }); }}
           />
         )}
       </main>
@@ -243,6 +277,37 @@ export default function App() {
         <span className="hint"> · {t.feedbackHint}</span>
       </footer>
     </div>
+  );
+}
+
+/** Stands in for the form when the page opens with ?lb=: who is being searched and, on failure, why and what to do. */
+function Launch({ t, user, error, onRetry, onDemo, onForm }: {
+  t: (typeof dictionaries)[Lang];
+  user: string;
+  error?: { message: string; transient?: boolean };
+  onRetry: () => void;
+  onDemo: () => void;
+  onForm: () => void;
+}) {
+  // The filled button is the one that helps now: another try after a connection problem, the example otherwise.
+  const retry = <button type="button" className={error?.transient ? 'primary' : 'secondary'} onClick={onRetry}>{t.retry}</button>;
+  const demo = <button type="button" className={error?.transient ? 'secondary' : 'primary'} onClick={onDemo}>{t.demo}</button>;
+  return (
+    <section className="intro launch" aria-labelledby="title">
+      <h1 id="title">{t.appName}</h1>
+      <p className="method">ListenBrainz · @{user}</p>
+      {error ? (
+        <>
+          <p role="alert" className="error">{error.message}</p>
+          <div className="actions">
+            {error.transient ? <>{retry}{demo}</> : <>{demo}{retry}</>}
+            <button type="button" className="ghost" onClick={onForm}>{t.otherSearch}</button>
+          </div>
+        </>
+      ) : (
+        <p role="status" className="lead">{t.loading}</p>
+      )}
+    </section>
   );
 }
 
@@ -266,11 +331,12 @@ function OtherWays({ t, listenbrainz, lastfm }: { t: (typeof dictionaries)[Lang]
   );
 }
 
-function Result({ result, lang, loading, message, onPick, onReset }: {
+function Result({ result, lang, loading, message, moveFocus, onPick, onReset }: {
   result: TwinResult;
   lang: Lang;
   loading: boolean;
   message?: string;
+  moveFocus: boolean;
   onPick: (c: Candidate) => void;
   onReset: () => void;
 }) {
@@ -279,9 +345,11 @@ function Result({ result, lang, loading, message, onPick, onReset }: {
   const [note, setNote] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   // New result: bring it into view and move focus to it (keyboard and screen-reader users land on it).
+  // Not for the search the page starts by itself: inside the plugin's tab that would pull the focus into the frame.
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    if (moveFocus) headingRef.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
   const twinAccount = result.twin.accounts[0];
   const myAccount = result.me.accounts.find((a) => a.source !== 'demo');

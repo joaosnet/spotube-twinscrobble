@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { dictionaries, errorMessage, initialLang, type Lang } from './i18n';
 import { cardModel, downloadBlob, renderCardPng, safeFileName } from './lib/card';
 import { demoResult } from './lib/demo';
-import { inviteLink, readInvite } from './lib/invite';
+import { inviteLink, readInvite, readLaunch } from './lib/invite';
 import { LastfmApi } from './lib/lastfm';
 import { otherSites } from './lib/otherSites';
 import { ListenBrainzApi } from './lib/listenbrainz';
@@ -31,11 +31,12 @@ const store = {
 const SERVICE_NAME = { listenbrainz: 'ListenBrainz', lastfm: 'Last.fm', demo: 'Demo' } as const;
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(initialLang);
+  const launch = useMemo(() => readLaunch(window.location.search), []);
+  const [lang, setLang] = useState<Lang>(() => launch.lang ?? initialLang());
   const t = dictionaries[lang];
   const invite = useMemo(() => readInvite(window.location.search), []);
   const [mode, setMode] = useState<Mode>(invite ? 'compare' : 'find');
-  const [lbUser, setLbUser] = useState(() => store.get('twin.lb') ?? '');
+  const [lbUser, setLbUser] = useState(() => launch.lb ?? store.get('twin.lb') ?? '');
   const [lfmUser, setLfmUser] = useState(() => store.get('twin.lfm') ?? '');
   const [other, setOther] = useState<Other>(invite ?? { source: 'listenbrainz', user: '' });
   const [lastfmKey, setLastfmKey] = useState(() => store.get('twin.lastfmKey') ?? '');
@@ -54,6 +55,16 @@ export default function App() {
     () => ({ lb: new ListenBrainzApi(), lfm: new LastfmApi(BUILD_LASTFM_KEY || lastfmKey) }),
     [lastfmKey],
   );
+
+  // Opened from the plugin page with ?lb=<user>: compact layout and search right away (once).
+  const launched = useRef(false);
+  useEffect(() => {
+    document.documentElement.classList.toggle('embed', launch.embed);
+    if (launched.current || !launch.lb || invite) return;
+    launched.current = true;
+    void run(() => findTwin(apis, { listenbrainz: launch.lb }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const identity = (): Identity => ({
     listenbrainz: lbUser.trim() || undefined,

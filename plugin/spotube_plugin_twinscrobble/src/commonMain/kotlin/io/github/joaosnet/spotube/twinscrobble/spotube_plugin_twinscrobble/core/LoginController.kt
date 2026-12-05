@@ -21,8 +21,12 @@ data class LoginMessage(
     override fun toString() = "LoginMessage(id=$id, action=$action, which=$which)"
 }
 
+/**
+ * Result of one service on the login page. [code] is a stable id the page translates
+ * (EN/PT/ES); [message] is the user name on success or a technical detail on failure.
+ */
 @Serializable
-data class ServiceResult(val ok: Boolean, val message: String)
+data class ServiceResult(val ok: Boolean, val message: String, val code: String = if (ok) "ok" else "")
 
 /** Sent back to the page. Contains user names and flags only, never tokens or passwords. */
 @Serializable
@@ -84,7 +88,7 @@ class LoginController(
         }
         if (lbResult == null && lfmResult == null) {
             return status(
-                listenbrainz = ServiceResult(false, "nothing-to-save"),
+                listenbrainz = ServiceResult(false, "nothing-to-save", "nothing-to-save"),
             )
         }
         onLoginStateChanged()
@@ -99,15 +103,15 @@ class LoginController(
                 storage.remove(StorageKeys.authError(ListenBrainzProvider.ID))
                 ServiceResult(true, check.userName)
             }
-            is TokenCheck.Invalid -> ServiceResult(false, "ListenBrainz: ${check.message}")
-            is TokenCheck.Unavailable -> ServiceResult(false, check.message)
+            is TokenCheck.Invalid -> ServiceResult(false, "ListenBrainz: ${check.message}", "lb-token-invalid")
+            is TokenCheck.Unavailable -> ServiceResult(false, check.message, "lb-unavailable")
         }
 
     private suspend fun saveLastfm(user: String, password: String, apiKey: String?, apiSecret: String?): ServiceResult {
-        if (password.isBlank()) return ServiceResult(false, "Last.fm: password missing")
+        if (password.isBlank()) return ServiceResult(false, "Last.fm: password missing", "lfm-password-missing")
         val custom = if (!apiKey.isNullOrBlank() && !apiSecret.isNullOrBlank()) LastfmCredentials(apiKey, apiSecret) else null
         val credentials = custom ?: lastfmCredentials()
-            ?: return ServiceResult(false, "lastfm-key-missing")
+            ?: return ServiceResult(false, "lastfm-key-missing", "lastfm-key-missing")
         return when (val result = lastfm.getMobileSession(credentials, user, password)) {
             is SessionResult.Ok -> {
                 if (custom != null) {
@@ -119,7 +123,7 @@ class LoginController(
                 storage.remove(StorageKeys.authError(LastfmProvider.ID))
                 ServiceResult(true, result.userName)
             }
-            is SessionResult.Failed -> ServiceResult(false, result.message)
+            is SessionResult.Failed -> ServiceResult(false, result.message, "lfm-failed")
         }
     }
 

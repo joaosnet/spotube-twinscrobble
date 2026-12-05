@@ -136,6 +136,18 @@ describe('App', () => {
       .toHaveAttribute('href', 'https://github.com/joaosnet/spotube-twinscrobble/issues/new?template=feedback.yml');
   });
 
+  it('opened from the plugin page (?lb=&lang=&embed=1), searches right away in the compact layout', async () => {
+    vi.stubGlobal('fetch', fakeFetch());
+    window.history.replaceState(null, '', '/?lb=voce&lang=en&embed=1');
+    render(<App />);
+
+    const card = await screen.findByTestId('twin-card');
+    expect(within(card).getByText('@gemea')).toBeInTheDocument();
+    expect(screen.getByText('Your other self')).toBeInTheDocument();
+    expect(document.documentElement).toHaveClass('embed');
+    document.documentElement.classList.remove('embed');
+  });
+
   it('switches to English', async () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'Mudar o idioma para inglês' }));

@@ -11,6 +11,28 @@ export function inviteLink(base: string, inviter: Other): string {
   return url.toString();
 }
 
+/**
+ * Launch options from the URL, used by the TwinScrobble plugin page inside Spotube:
+ * `?lb=<user>` searches that ListenBrainz user's twin right away, `lang=pt|en` picks the
+ * language and `embed=1` shows the compact layout.
+ */
+export interface Launch {
+  lb?: string;
+  lang?: 'pt' | 'en';
+  embed: boolean;
+}
+
+export function readLaunch(search: string): Launch {
+  const params = new URLSearchParams(search);
+  const lb = params.get('lb')?.trim();
+  const lang = params.get('lang');
+  return {
+    lb: lb && lb.length <= 64 ? lb : undefined,
+    lang: lang === 'pt' || lang === 'en' ? lang : undefined,
+    embed: params.get('embed') === '1',
+  };
+}
+
 /** Reads `?with=lb:user` or `?with=lfm:user`. */
 export function readInvite(search: string): Other | undefined {
   const value = new URLSearchParams(search).get('with');

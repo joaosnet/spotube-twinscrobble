@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dictionaries } from '../../src/i18n';
 import { cardModel, fitText } from '../../src/lib/card';
 import { demoResult } from '../../src/lib/demo';
-import { inviteLink, readInvite } from '../../src/lib/invite';
+import { inviteLink, readInvite, readLaunch } from '../../src/lib/invite';
 
 describe('invite links', () => {
   it('round-trips the inviter', () => {
@@ -17,6 +17,18 @@ describe('invite links', () => {
     expect(readInvite('?with=xx:rob')).toBeUndefined();
     expect(readInvite('?with=lb:')).toBeUndefined();
     expect(readInvite(`?with=lb:${'a'.repeat(65)}`)).toBeUndefined();
+  });
+});
+
+describe('launch options from the plugin page', () => {
+  it('reads the ListenBrainz user, language and compact layout', () => {
+    expect(readLaunch('?lb=rob&lang=en&embed=1')).toEqual({ lb: 'rob', lang: 'en', embed: true });
+    expect(readLaunch('')).toEqual({ lb: undefined, lang: undefined, embed: false });
+  });
+
+  it('ignores unknown languages and overlong names', () => {
+    expect(readLaunch('?lang=xx').lang).toBeUndefined();
+    expect(readLaunch(`?lb=${'a'.repeat(65)}`).lb).toBeUndefined();
   });
 });
 

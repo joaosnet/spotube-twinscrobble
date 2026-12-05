@@ -1,0 +1,24 @@
+name: Dependabot auto-merge
+
+# Turns on GitHub auto-merge for Dependabot pull requests. GitHub then merges each one only
+# when every required check (CI and CodeQL, set in the "Protect main" ruleset) has passed and
+# the branch has no conflicts; Dependabot rebases its own branches when main moves.
+# Merging into main never publishes anything: releases still need a manual tag.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'joaosnet/spotube-twinscrobble'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enable auto-merge (squash)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

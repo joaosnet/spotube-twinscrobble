@@ -91,10 +91,10 @@ class RealCoreAPI(
     }
 
     override fun supportMarkdownText(currentVersion: SemVer): String = """
-        **TwinScrobble** sends your Spotube plays to **ListenBrainz** and/or **Last.fm** — one or both.
+        **TwinScrobble** sends your Spotube plays to **ListenBrainz** (free) and, optionally, to **Last.fm**.
 
         - ListenBrainz: paste your User Token from [listenbrainz.org/settings](https://listenbrainz.org/settings/).
-        - Last.fm: sign in with your user name and password (an API account from [last.fm/api](https://www.last.fm/api/account/create) is needed if this build has none).
+        - Last.fm (optional): sign in with your user name and password plus your own API account from [last.fm/api](https://www.last.fm/api/account/create), which now requires Last.fm Pro.
         - If one service is down or rate limited, the other keeps working and missed plays are retried later.
 
         Find your musical twin: ${Twinscrobble.REPOSITORY}

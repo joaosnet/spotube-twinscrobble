@@ -96,7 +96,7 @@ test('in the plugin tab, a new account reads the reason on the first screen', as
   await page.goto('./?lb=novato&lang=pt&embed=1');
 
   const alert = page.getByRole('alert');
-  await expect(alert).toContainText('Contas novas levam alguns dias');
+  await expect(alert).toContainText('ainda não tem músicas no ListenBrainz');
   await expect(alert).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Testar com dados de exemplo' })).toBeInViewport({ ratio: 1 });
   await expect(page.getByLabel('Usuário do ListenBrainz')).toHaveCount(0);
@@ -124,4 +124,24 @@ test('layout does not overflow horizontally', async ({ page }) => {
   await page.getByRole('button', { name: 'Testar com dados de exemplo' }).click();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('the plugin tab follows the light theme; the site on its own stays dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await mockApis(page);
+  const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const token = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+
+  await page.goto('./?lang=pt');
+  await expect(page.locator('html')).not.toHaveClass(/embed/);
+  const dark = [await token(), await background()];
+
+  await page.goto('./?lb=voce&lang=pt&embed=1');
+  await expect(page.locator('html')).toHaveClass(/embed/);
+  const light = [await token(), await background()];
+  expect(light[0]).not.toBe(dark[0]);
+  expect(light[1]).not.toBe(dark[1]);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(token).toBe(dark[0]);
 });

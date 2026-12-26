@@ -9,8 +9,10 @@ import {
   normalizeName,
   outlierArtist,
   sharedArtists,
+  splitHomonyms,
   track,
 } from '../../src/lib/match';
+import { compare } from '../../src/lib/twin';
 import type { Profile } from '../../src/lib/types';
 
 describe('normalizeName', () => {
@@ -45,6 +47,37 @@ describe('deduplication ListenBrainz + Last.fm', () => {
     const merged = mergeProfiles('x', [a, b]);
     expect(merged.accounts).toHaveLength(2);
     expect(merged.artists).toEqual([expect.objectContaining({ key: 'a', plays: 4 })]);
+  });
+});
+
+describe('artists with the same name', () => {
+  const profile = (artists: Profile['artists'], tracks: Profile['tracks'] = []): Profile => ({ name: 'x', accounts: [], artists, tracks });
+
+  it('are split by ID, and plays without an ID go to the most played one', () => {
+    const [a, b] = splitHomonyms([[artist('Nirvana', 9, 'us'), artist('Nirvana', 2, 'uk')], [artist('nirvana', 4), artist('Björk', 1, 'b')]]);
+    expect(a.map((x) => x.key)).toEqual(['nirvana#us', 'nirvana#uk']);
+    expect(b.map((x) => x.key)).toEqual(['nirvana#us', 'bjork']);
+  });
+
+  it('stay apart when the services are merged', () => {
+    const merged = mergeProfiles('x', [profile([artist('Nirvana', 9, 'us'), artist('Nirvana', 2, 'uk')]), profile([artist('nirvana', 12)])]);
+    expect(merged.artists.map((a) => [a.mbid, a.plays])).toEqual([['us', 12], ['uk', 2]]);
+  });
+
+  it('are not shared taste', () => {
+    const song = track('Rainbow Chaser', 'Nirvana', 3);
+    const different = compare(profile([artist('Nirvana', 9, 'us')]), profile([artist('Nirvana', 5, 'uk')], [song]), 'direct');
+    expect(different.shared).toEqual([]);
+    expect(different.compatibility).toBe(0);
+    const me = profile([artist('Nirvana', 9, 'us'), artist('Nirvana', 1, 'uk')]);
+    const both = compare(me, profile([artist('Nirvana', 5, 'uk')], [track('Hit', 'Stranger', 9), song]), 'direct');
+    expect(both.shared).toHaveLength(1);
+    expect(both.gift?.title).toBe('Rainbow Chaser');
+  });
+
+  it('cannot be told apart when one side has no ID, as on Last.fm (accepted approximation)', () => {
+    const mixed = compare(profile([artist('Nirvana', 9, 'us')]), profile([artist('Nirvana', 5)]), 'direct');
+    expect(mixed.shared).toHaveLength(1);
   });
 });
 

@@ -29,6 +29,45 @@ export function track(title: string, artistName: string, plays: number, mbid?: s
 }
 
 /**
+ * Tells artists with the same name apart. When a name has more than one MusicBrainz ID across
+ * [lists], each ID gets its own key; plays without an ID go to the most played one. Every other
+ * artist keeps the plain name, which also matches services that have no IDs. Compare only lists
+ * that were split together.
+ */
+export function splitHomonyms(lists: ArtistStat[][]): ArtistStat[][] {
+  const playsById = new Map<string, Map<string, number>>();
+  for (const { name, plays, mbid } of lists.flat()) {
+    if (!mbid) continue;
+    const ids = playsById.get(normalizeName(name)) ?? new Map<string, number>();
+    playsById.set(normalizeName(name), ids.set(mbid, (ids.get(mbid) ?? 0) + plays));
+  }
+  return lists.map((list) =>
+    list.map((item) => {
+      const base = normalizeName(item.name);
+      const ids = playsById.get(base);
+      if (!ids || ids.size < 2) return { ...item, key: base };
+      const main = [...ids].reduce((best, next) => (next[1] > best[1] ? next : best))[0];
+      return { ...item, key: `${base}#${item.mbid ?? main}` };
+    }),
+  );
+}
+
+/** Adds up the plays of repeated items, most played first. */
+export function tally<T extends { key: string; plays: number; mbid?: string }>(items: T[]): T[] {
+  const byKey = new Map<string, T>();
+  for (const item of items) {
+    if (!item.key) continue;
+    const seen = byKey.get(item.key);
+    if (!seen) byKey.set(item.key, { ...item });
+    else {
+      seen.plays += item.plays;
+      seen.mbid ??= item.mbid;
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.plays - a.plays);
+}
+
+/**
  * Merges the same person's lists from several services. The same plays usually reach both
  * services (dual scrobbling), so counts are not added: the larger count wins.
  */
@@ -121,7 +160,7 @@ export function outlierArtist(
  */
 export function giftTrack(myTracks: TrackStat[], twinTracks: TrackStat[], shared: SharedArtist[] = []): TrackStat | undefined {
   const heard = new Set(myTracks.map((t) => t.key));
-  const sharedKeys = new Set(shared.map((s) => s.key));
+  const sharedKeys = new Set(shared.map((s) => normalizeName(s.name)));
   const unheard = [...twinTracks].sort((a, b) => b.plays - a.plays).filter((t) => !heard.has(t.key));
   return unheard.find((t) => sharedKeys.has(normalizeName(t.artist))) ?? unheard[0];
 }
@@ -130,7 +169,7 @@ export function mergeProfiles(name: string, profiles: Profile[]): Profile {
   return {
     name,
     accounts: profiles.flatMap((p) => p.accounts),
-    artists: mergeStats(profiles.map((p) => p.artists)),
+    artists: mergeStats(splitHomonyms(profiles.map((p) => p.artists))),
     tracks: mergeStats(profiles.map((p) => p.tracks)),
   };
 }

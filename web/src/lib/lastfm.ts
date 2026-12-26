@@ -49,7 +49,9 @@ export class LastfmApi {
 
   async topArtists(user: string, limit = 100): Promise<ArtistStat[]> {
     const data = await this.call<TopArtists>('user.getTopArtists', { user, period: 'overall', limit: String(limit) });
-    return list(data.topartists?.artist).map((a) => artist(a.name, Number(a.playcount) || 0, a.mbid || undefined));
+    // Last.fm joins artists by name, so its IDs are ignored: a different ID for the same artist must
+    // not split it. The cost: a namesake that is known only from Last.fm can count as shared taste.
+    return list(data.topartists?.artist).map((a) => artist(a.name, Number(a.playcount) || 0));
   }
 
   async topTracks(user: string, limit = 100): Promise<TrackStat[]> {

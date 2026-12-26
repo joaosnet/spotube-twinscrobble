@@ -30,7 +30,53 @@ describe('ListenBrainz twin search', () => {
     expect(result.core?.name).toBe('Radiohead');
   });
 
-  it('explains when statistics are not ready yet', async () => {
+  it('counts the latest plays when the statistics are not computed yet, for me and for the twin', async () => {
+    const calls: string[] = [];
+    const result = await findTwin(apis(calls), { listenbrainz: 'recente' });
+    expect(result.twin.name).toBe('recente2');
+    expect(result.listenbrainzSimilarity).toBe(0.15);
+    expect(result.me.artists.map((a) => [a.name, a.plays])).toEqual([['Gal Costa', 2], ['Caetano Veloso', 1], ['Radiohead', 1]]);
+    expect(result.twin.artists.map((a) => [a.name, a.plays])).toEqual([['Gal Costa', 3], ['Caetano Veloso', 1]]);
+    expect(result.twin.tracks.map((t) => t.artist)).toContain('Gal Costa & Caetano Veloso');
+    expect(result.core?.name).toBe('Gal Costa');
+    expect(result.gift?.title).toBe('Vaca Profana');
+    expect(calls.filter((u) => u.includes('/listens?count=1000'))).toHaveLength(2);
+  });
+
+  it('fills only the list that ListenBrainz has not computed', async () => {
+    const lb = apis().lb;
+    const profile = await lb.profile('semfaixas');
+    expect(profile.artists.map((a) => [a.name, a.plays])).toEqual([['Gal Costa', 90]]);
+    expect(profile.tracks.map((t) => [t.title, t.plays])).toEqual([['Baby', 2], ['Reckoner', 1]]);
+  });
+
+  it('keeps the artists when the plays cannot be read', async () => {
+    const fake = fakeFetch();
+    const lb = new ListenBrainzApi(async (url) =>
+      String(url).includes('/listens') ? new Response('{}', { status: 500 }) : fake(url));
+    const profile = await lb.profile('semfaixas');
+    expect(profile.artists).toHaveLength(1);
+    expect(profile.tracks).toEqual([]);
+    await expect(lb.profile('recente')).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('keeps artists with the same name and different IDs apart in the latest plays', async () => {
+    const play = (id?: string) => ({
+      track_metadata: { track_name: 'Song', artist_name: 'Nirvana', mbid_mapping: id ? { artists: [{ artist_credit_name: 'Nirvana', artist_mbid: id }] } : null },
+    });
+    const listens = [play('us'), play('us'), play('uk'), play()];
+    const lb = new ListenBrainzApi(async () => new Response(JSON.stringify({ payload: { listens } })));
+    const { artists } = await lb.recentTop('x');
+    expect(artists.map((a) => [a.mbid, a.plays])).toEqual([['us', 3], ['uk', 1]]);
+  });
+
+  it('does not fetch the plays when the statistics are ready', async () => {
+    const calls: string[] = [];
+    await findTwin(apis(calls), { listenbrainz: 'voce' });
+    expect(calls.some((u) => u.includes('/listens'))).toBe(false);
+  });
+
+  it('explains when the profile has no plays yet', async () => {
     await expect(findTwin(apis(), { listenbrainz: 'novato' })).rejects.toMatchObject({ message: 'no-history' });
   });
 

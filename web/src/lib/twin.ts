@@ -1,7 +1,7 @@
 import { ApiError } from './http';
 import { LastfmApi, lastfmProfileUrl } from './lastfm';
 import { ListenBrainzApi, lbProfileUrl } from './listenbrainz';
-import { compatibility, coreArtist, giftTrack, mergeProfiles, outlierArtist, sharedArtists } from './match';
+import { compatibility, coreArtist, giftTrack, mergeProfiles, outlierArtist, sharedArtists, splitHomonyms } from './match';
 import type { Candidate, Profile, Source, TwinMethod, TwinResult } from './types';
 
 export interface Identity {
@@ -20,13 +20,14 @@ export interface Other {
 }
 
 export function compare(me: Profile, twin: Profile, method: TwinMethod, extra: Partial<TwinResult> = {}): TwinResult {
-  const shared = sharedArtists(me.artists, twin.artists);
+  const [mine, theirs] = splitHomonyms([me.artists, twin.artists]);
+  const shared = sharedArtists(mine, theirs);
   return {
     me,
     twin,
-    compatibility: compatibility(me.artists, twin.artists),
+    compatibility: compatibility(mine, theirs),
     core: coreArtist(shared),
-    outlier: outlierArtist(me.artists, twin.artists, shared),
+    outlier: outlierArtist(mine, theirs, shared),
     gift: giftTrack(me.tracks, twin.tracks, shared),
     shared: shared.slice(0, 12),
     method,
@@ -86,7 +87,8 @@ export async function findTwin(apis: Apis, id: Identity, pick?: Candidate): Prom
   const scored: { user: string; score: number }[] = [];
   for (const friend of friends.slice(0, 20)) {
     const artists = await apis.lfm.topArtists(friend, 100).catch(() => []);
-    scored.push({ user: friend, score: compatibility(me.artists, artists) });
+    const [mine, theirs] = splitHomonyms([me.artists, artists]);
+    scored.push({ user: friend, score: compatibility(mine, theirs) });
   }
   scored.sort((a, b) => b.score - a.score);
   const candidates: Candidate[] = scored.map((s) => ({

@@ -28,7 +28,7 @@ class ListenBrainzTest {
         val http = FakeHttp()
         val provider = ListenBrainzProvider(ListenBrainzClient(service(http)), FakeStorage(mapOf(StorageKeys.LB_TOKEN to TestFixture.LB_TOKEN)))
 
-        assertEquals(SendOutcome.Ok, provider.nowPlaying(TestFixture.play))
+        assertEquals(SendOutcome.Ok, provider.session()!!.nowPlaying(TestFixture.play))
 
         val request = http.requests.single()
         assertEquals(HttpMethod.Post, request.method)
@@ -66,7 +66,7 @@ class ListenBrainzTest {
         val http = FakeHttp()
         val provider = ListenBrainzProvider(ListenBrainzClient(service(http)), FakeStorage(mapOf(StorageKeys.LB_TOKEN to TestFixture.LB_TOKEN)))
 
-        provider.scrobble(listOf(TestFixture.play.copy(album = null, provider = "local")))
+        provider.session()!!.scrobble(listOf(TestFixture.play.copy(album = null, provider = "local")))
 
         val json = body(http)
         assertEquals("single", json["listen_type"]!!.jsonPrimitive.content)
@@ -82,7 +82,7 @@ class ListenBrainzTest {
         val http = FakeHttp()
         val provider = ListenBrainzProvider(ListenBrainzClient(service(http)), FakeStorage(mapOf(StorageKeys.LB_TOKEN to TestFixture.LB_TOKEN)))
 
-        provider.scrobble(listOf(TestFixture.play, TestFixture.play.copy(timestamp = 1_750_000_300L)))
+        provider.session()!!.scrobble(listOf(TestFixture.play, TestFixture.play.copy(timestamp = 1_750_000_300L)))
 
         val json = body(http)
         assertEquals("import", json["listen_type"]!!.jsonPrimitive.content)

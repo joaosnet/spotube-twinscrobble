@@ -37,17 +37,17 @@ class LastfmClient(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            return SessionResult.Failed("Could not reach Last.fm: ${error.message ?: error::class.simpleName}")
+            return SessionResult.Failed("Could not reach Last.fm")
         }
         val json = parse(response)
-        lastfmError(json)?.let { (code, message) ->
+        lastfmError(json)?.let { code ->
             return SessionResult.Failed(
                 when (code) {
                     4 -> "Last.fm rejected the user name or password"
-                    10, 26 -> "Last.fm rejected the API key ($message)"
+                    10, 26 -> "Last.fm rejected the API key"
                     13 -> "Last.fm rejected the API secret (invalid signature)"
                     29 -> "Last.fm is rate limiting sign-ins; wait a few minutes"
-                    else -> "Last.fm error $code: $message"
+                    else -> "Last.fm error $code"
                 },
             )
         }
@@ -96,7 +96,7 @@ class LastfmClient(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            return SendOutcome.Retryable("network: ${error.message ?: error::class.simpleName}")
+            return SendOutcome.Retryable(NETWORK_ERROR)
         }
         return outcomeOf(response)
     }
@@ -132,12 +132,11 @@ class LastfmClient(
         fun outcomeOf(response: HttpResponse): SendOutcome {
             val error = lastfmError(parse(response))
             if (error != null) {
-                val (code, message) = error
-                return when (code) {
+                return when (val code = error) {
                     29 -> SendOutcome.RateLimited(RATE_LIMIT_BACKOFF_MS)
-                    4, 9, 10, 13, 14, 15, 26 -> SendOutcome.AuthFailed("Last.fm error $code: $message")
-                    8, 11, 16 -> SendOutcome.Retryable("Last.fm error $code: $message")
-                    else -> SendOutcome.Rejected("Last.fm error $code: $message")
+                    4, 9, 10, 13, 14, 15, 26 -> SendOutcome.AuthFailed("Last.fm error $code")
+                    8, 11, 16 -> SendOutcome.Retryable("Last.fm error $code")
+                    else -> SendOutcome.Rejected("Last.fm error $code")
                 }
             }
             return when (val code = response.statusCode) {
@@ -153,10 +152,9 @@ class LastfmClient(
             Twinscrobble.json.parseToJsonElement(response.body.orEmpty()).jsonObject
         }.getOrNull()
 
-        private fun lastfmError(json: JsonObject?): Pair<Int, String>? {
-            val code = json?.get("error")?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: return null
-            return code to (json["message"]?.jsonPrimitive?.contentOrNull ?: "unknown error")
-        }
+        /** Only the number: the text of an answer is never logged, stored or shown. */
+        private fun lastfmError(json: JsonObject?): Int? =
+            json?.get("error")?.jsonPrimitive?.contentOrNull?.toIntOrNull()
     }
 }
 
@@ -170,18 +168,17 @@ class LastfmProvider(
     /** Last.fm ignores scrobbles older than 14 days. */
     override val maxAgeSeconds: Long = 14L * 24 * 60 * 60
 
-    override suspend fun isConfigured(): Boolean =
-        !storage.getString(StorageKeys.LASTFM_SESSION).isNullOrBlank() && credentials() != null
-
-    override suspend fun nowPlaying(play: PendingScrobble): SendOutcome {
-        val (credentials, session) = auth() ?: return SendOutcome.AuthFailed("not connected")
-        return client.updateNowPlaying(credentials, session, play)
+    override suspend fun session(): ProviderSession? {
+        val sessionKey = storage.getString(StorageKeys.LASTFM_SESSION)?.takeIf(String::isNotBlank) ?: return null
+        val credentials = credentials() ?: return null
+        return Session(credentials, sessionKey)
     }
 
-    override suspend fun scrobble(plays: List<PendingScrobble>): SendOutcome {
-        if (plays.isEmpty()) return SendOutcome.Ok
-        val (credentials, session) = auth() ?: return SendOutcome.AuthFailed("not connected")
-        return client.scrobble(credentials, session, plays)
+    private inner class Session(private val credentials: LastfmCredentials, private val sessionKey: String) : ProviderSession {
+        override suspend fun nowPlaying(play: PendingScrobble) = client.updateNowPlaying(credentials, sessionKey, play)
+
+        override suspend fun scrobble(plays: List<PendingScrobble>): SendOutcome =
+            if (plays.isEmpty()) SendOutcome.Ok else client.scrobble(credentials, sessionKey, plays)
     }
 
     /** User-supplied API account first, then the one embedded at build time. */
@@ -190,12 +187,6 @@ class LastfmProvider(
         val secret = storage.getString(StorageKeys.LASTFM_API_SECRET)?.trim()
         if (!key.isNullOrBlank() && !secret.isNullOrBlank()) return LastfmCredentials(key, secret)
         return builtInCredentials()
-    }
-
-    private suspend fun auth(): Pair<LastfmCredentials, String>? {
-        val session = storage.getString(StorageKeys.LASTFM_SESSION)?.takeIf(String::isNotBlank) ?: return null
-        val credentials = credentials() ?: return null
-        return credentials to session
     }
 
     companion object {

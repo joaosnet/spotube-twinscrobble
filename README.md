@@ -4,21 +4,23 @@
 
 Two projects in one repository:
 
-1. **[`plugin/`](plugin/)** — *TwinScrobble*, a **Spotube 6.1+** plugin that scrobbles what you play to **ListenBrainz** (free, the main path) and, if you have an API key, to **Last.fm** at the same time.
+1. **[`plugin/`](plugin/)** — *TwinScrobble*, a **Spotube 6.3+** plugin that scrobbles what you play to **ListenBrainz** (free, the main path) and, if you have an API key, to **Last.fm** at the same time.
 2. **[`web/`](web/)** — *Audio Twin* (Gêmeo Musical), a web app that finds the person who listens to music like you do: compatibility, shared artists, the shared "off the beaten path" artist, a "gift song" and a shareable PNG card.
 
 ![Audio Twin result](docs/result.png)
 
 ## TwinScrobble plugin
 
-### Install in Spotube 6.1
+### Install in Spotube 6.3
+
+On Spotube 6.1 or 6.2, stay on [version 0.1.2](https://github.com/joaosnet/spotube-twinscrobble/releases/tag/v0.1.2): newer versions need Spotube 6.3.
 
 1. In Spotube, open **Settings → Plugins** (Plugin Manager) and install it in one of three ways:
    - **From Spotube's list:** Spotube lists community plugins found on GitHub; look for **Spotube Twinscrobble**.
    - **From a link:** choose **Download from URL** and paste `https://github.com/joaosnet/spotube-twinscrobble/releases/latest/download/spotube-twinscrobble.smplug`.
    - **From a file:** download `spotube-twinscrobble.smplug` from the [latest release](https://github.com/joaosnet/spotube-twinscrobble/releases/latest) and choose **Install from file (.smplug)**.
 2. Review the requested permissions (Network Requests, Persistent Storage and WebView, no cookie domains) and install.
-3. Under **In use**, pick **TwinScrobble** for scrobbling (*Logs what you listen to*) and press **Login**.
+3. Under **In use**, pick **TwinScrobble** for scrobbling (*Logs what you listen to*) and press **Login**. Later, the **gear** beside it opens the same page.
 
 To update the plugin, install the new file and **quit and reopen Spotube**: until it restarts, it keeps running the previous version.
 
@@ -30,18 +32,19 @@ To update the plugin, install the new file and **quit and reopen Spotube**: unti
 - **Last.fm (optional)** — user name and password. The password goes only to Last.fm (`auth.getMobileSession`) and is not stored; the plugin keeps only the session. Since 1 December 2026 Last.fm creates API keys only for **Last.fm Pro** subscribers, and the published builds of this plugin embed no key. With Pro, open *"Use my own Last.fm API account"* and paste the **API key** and **shared secret** from [last.fm/api/account/create](https://www.last.fm/api/account/create).
 - Without Pro, use ListenBrainz alone. It can [import your Last.fm history](https://listenbrainz.org/settings/import/), and the official [Spotube Last.fm plugin](https://github.com/team-spotube/spotube-plugin-lastfm) uses the Spotube team's key. Spotube allows one scrobbling plugin at a time: pick this one for ListenBrainz or the official one for Last.fm.
 - Either service works alone. Each one can be disconnected on its own from the same page; **Logout** in Spotube disconnects both.
+- **After connecting**, the gear shows, for each service, how many plays are waiting and why the last attempt failed, with **Try now**. **Pause** stops recording on one service without disconnecting it; what you play while it is paused is not sent later. Disconnecting, or connecting another account, drops the plays still waiting.
 
 ### How it works
 
 - Spotube calls the plugin when a play qualifies as a scrobble (half the track or 4 minutes). At that point the plugin sends **now playing** (`playing_now` / `track.updateNowPlaying`) and the **scrobble** (`single` with `listened_at` / `track.scrobble`).
 - Services run in parallel and isolated: if one is down, takes longer than 20 s or asks to slow down (`HTTP 429` / `X-RateLimit-Reset-In`), the other carries on and the player never stalls.
-- Undelivered plays wait in a per-service queue (up to 500 tracks) and are resent after the next successful request — to ListenBrainz as `import`, to Last.fm in batches of 50 (Last.fm drops plays older than 14 days).
+- Undelivered plays wait in a per-service queue (up to 500 tracks) and are resent after the next successful request, when Spotube starts or with **Try now** — to ListenBrainz as `import`, to Last.fm in batches of 50 (Last.fm drops plays older than 14 days).
 - Every request sends `User-Agent: SpotubeTwinScrobble/<version> (https://github.com/joaosnet/spotube-twinscrobble)`.
 - The sign-in page talks to the plugin in two ways: the WebView bridge and periodic polling of the page itself, so sign-in works even when the bridge never becomes ready (the *"The app connection is not ready"* error).
 
 **Known limits**
 
-- Spotube's plugin API (0.2.0) only notifies the plugin when a play qualifies; there is no event when a track starts or is skipped. So *now playing* appears from that point and lasts only for the rest of the track; during the first half of the next track it is empty.
+- Spotube's plugin API (0.3.0) only notifies the plugin when a play qualifies; there is no event when a track starts or is skipped. So *now playing* appears from that point and lasts only for the rest of the track; during the first half of the next track it is empty.
 - Token and session live in Spotube's plugin storage, without extra encryption by the plugin. They are never written to logs.
 - Spotube has no place where a plugin can add its own screen (the `metadata` ability would turn the plugin into a catalogue provider and replace your current one). So your twin shows in the **My twin** tab of the plugin's own page and in the web app. That tab loads the web app from `joaosnet.github.io` with your ListenBrainz user name after `#`, which is not sent to the server.
 
@@ -62,7 +65,7 @@ Live at **https://joaosnet.github.io/spotube-twinscrobble/**.
 - Enter your **ListenBrainz** user name (no password). **Last.fm** is optional and folded away, because reading Last.fm profiles needs an API key (Pro subscribers only). With both, statistics are merged without counting the same song twice.
 - **Find my twin**: with ListenBrainz it uses `similar-users` and compares artist statistics; with Last.fm only, it ranks your friends (Last.fm has no public similar-users list).
 - **Compare with someone**: compares two profiles and creates an **invite link** (`?with=lb:user` or `?with=lfm:user`).
-- **Demo mode**: example data to try everything, even with a new account. New ListenBrainz accounts take a few days to get statistics.
+- **Demo mode**: example data to try everything, even with a new account. While ListenBrainz has not computed a profile's statistics, the site counts its latest 1,000 plays instead. The list of similar users still comes from ListenBrainz and can take a few days for a new account.
 - **PNG card** 1080×1350 to share, plus a link to your twin's profile.
 - Portuguese and English, picked from the browser language.
 
@@ -92,8 +95,8 @@ npm run test:e2e     # build + Playwright with mocked APIs
 
 ### Find your twin inside Spotube
 
-- **Done (ships in 0.1.2):** a **My twin** tab on the plugin's own page (the one opened by **Login**). It shows your twin, shared artists and the gift song without leaving the player.
-- **Next: a "Plugins" area in Spotube.** Today's plugin API (0.2.0) has four abilities (`metadata`, `audio`, `lyrics`, `scrobble`), and none lets a plugin add a screen. We will propose to the Spotube team a new, non-exclusive `page` ability: a plugin declares a page (title, icon), and Spotube lists the pages of installed plugins in one place, for example a **Plugins** entry in the sidebar or a clickable plugin card (related: [team-spotube/spotube#3194](https://github.com/team-spotube/spotube/issues/3194)). Spotube opens the page in the WebView that plugins already use. TwinScrobble would use it for **Find my twin**, and other plugins for their own pages. We will send the proposal after the 0.1.2 release.
+- **Done (0.1.2):** a **My twin** tab on the plugin's own page (opened by **Login** and, since 0.2.0, by the gear). It shows your twin, shared artists and the gift song without leaving the player.
+- **Next: a "Plugins" area in Spotube.** Today's plugin API (0.3.0) has four abilities (`metadata`, `audio`, `lyrics`, `scrobble`), and none lets a plugin add a screen. We will propose to the Spotube team a new, non-exclusive `page` ability: a plugin declares a page (title, icon), and Spotube lists the pages of installed plugins in one place, for example a **Plugins** entry in the sidebar or a clickable plugin card (related: [team-spotube/spotube#3194](https://github.com/team-spotube/spotube/issues/3194)). Spotube opens the page in the WebView that plugins already use. TwinScrobble would use it for **Find my twin**, and other plugins for their own pages. The proposal has not been sent yet.
 
 ### Spotify, alongside ListenBrainz and Last.fm *(being designed)*
 

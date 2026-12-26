@@ -3,74 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <title>TwinScrobble</title>
 <style>
-  :root { color-scheme: dark; --bg:#101113; --card:#18191c; --line:#2a2c31; --text:#ececec; --muted:#a3a5ac; --lb:#eb743b; --lfm:#d51007; --ok:#3ecf8e; --warn:#f0b35a; --err:#ff7b7b; --link:#8fb3ff; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width:580px; margin:0 auto; padding:20px 16px 40px; }
-  h1 { font-size:22px; margin:0 0 2px; }
-  p.lead { color:var(--muted); margin:0 0 14px; }
-  .tabs { display:flex; gap:6px; margin:0 0 16px; border-bottom:1px solid var(--line); }
-  .tabs button { background:none; border:none; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); padding:8px 12px; min-height:44px; font-weight:600; }
-  .tabs button[aria-selected="true"] { color:var(--text); border-bottom-color:var(--lb); }
-  section, details.svc { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
-  h2, summary.svc-title { font-size:16px; margin:0 0 6px; display:flex; align-items:center; gap:8px; font-weight:700; }
-  h2:focus { outline:none; }
+  /* The rules behind these values are in DESIGN.md, at the root of the repository. */
+  :root {
+    color-scheme: dark light;
+    --bg:#0e0f11; --card:#16171a; --raised:#212226; --field:#0a0b0c; --line:#2b2c30; --edge:#77736c;
+    --text:#f4f1ea; --muted:#a9a39a; --action:#f4f1ea; --on-action:#141414;
+    --lb:#eb743b; --lfm:#e0331f; --accent:#f08a57;
+    --ok:#5fd3a0; --warn:#f0b35a; --err:#ff8a7a; --focus:#8fb3ff;
+    --glow-lb:rgba(235,116,59,.42); --glow-lfm:rgba(224,51,31,.34);
+    --rim:inset 0 1px 0 rgba(255,255,255,.05);
+    --ease:cubic-bezier(.16,1,.3,1);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f6f2ea; --card:#fffdf8; --raised:#ece5d8; --field:#ffffff; --line:#ddd6c9; --edge:#857e72;
+      --text:#1b1a18; --muted:#635d53; --action:#1b1a18; --on-action:#fffdf8;
+      --accent:#a4430f;
+      --ok:#14704a; --warn:#854f00; --err:#b3261e; --focus:#2456c9;
+      --glow-lb:rgba(235,116,59,.30); --glow-lfm:rgba(224,51,31,.16);
+      --rim:0 1px 2px rgba(60,45,20,.05);
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
+  main { max-width:600px; margin:0 auto; padding:24px 16px 40px; }
+  a { color:var(--text); text-underline-offset:3px; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+
+  /* Header */
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { flex:none; width:44px; height:28px; }
+  h1 { font-size:28px; line-height:1.15; letter-spacing:-.025em; font-weight:800; margin:0; }
+  p.lead { color:var(--muted); margin:8px 0 0; }
+
+  /* Tabs: one pill that slides to the chosen side. */
+  .tabs { position:relative; display:grid; grid-template-columns:1fr 1fr; margin:20px 0 16px; padding:4px; border:1px solid var(--line); border-radius:999px; background:var(--card); }
+  .tabs::before { content:""; position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:999px; background:var(--action); }
+  body.twin .tabs::before { transform:translateX(100%); }
+  .tabs button { position:relative; min-height:44px; padding:8px 12px; border:0; background:none; color:var(--muted); font-weight:600; }
+  .tabs button[aria-selected="true"] { color:var(--on-action); }
+
+  /* Cards */
+  section, details.svc { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--rim); padding:20px; margin-bottom:12px; }
+  h2, summary.svc-title { font-size:18px; line-height:1.35; letter-spacing:-.01em; font-weight:700; margin:0 0 12px; display:flex; align-items:center; gap:10px; }
+  /* Titles take the focus from the page itself: the ring shows only for who uses the keyboard. */
+  h2:focus:not(:focus-visible) { outline:none; }
   /* The whole header row opens the block, and an arrow shows that it opens (display:flex hides the native one). */
-  summary.svc-title { cursor:pointer; margin:-16px; padding:16px; border-radius:12px; list-style:none; }
+  summary.svc-title { cursor:pointer; margin:-20px; padding:20px; border-radius:16px; list-style:none; flex-wrap:wrap; position:relative; padding-right:48px; }
   summary.svc-title::-webkit-details-marker { display:none; }
-  summary.svc-title::after { content:""; flex:none; margin-left:auto; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-2px) rotate(45deg); }
+  summary.svc-title::after { content:""; position:absolute; right:22px; top:50%; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-75%) rotate(45deg); }
   details.svc[open] summary.svc-title { margin-bottom:-8px; }
-  details.svc[open] summary.svc-title::after { transform:translateY(2px) rotate(-135deg); }
-  .tag { font-size:12px; font-weight:500; color:var(--muted); }
-  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
-  .hint { color:var(--muted); font-size:13px; margin:0 0 10px; }
-  ol.steps { margin:0 0 10px; padding-left:20px; color:var(--muted); font-size:13px; }
-  ol.steps li { margin:2px 0; }
+  details.svc[open] summary.svc-title::after { transform:translateY(-25%) rotate(-135deg); }
+  .tag { font-size:12px; line-height:1.4; letter-spacing:.01em; font-weight:500; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 10px; }
+  .dot { width:12px; height:12px; border-radius:50%; flex:none; background:var(--lb); }
+  .dot.lfm { background:var(--lfm); }
+  .hint { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  .hint.after { margin-top:8px; }
+
+  /* The two lights of the brand: only where there is good news or the twin. */
+  .glow { background-color:var(--card); background-image:radial-gradient(70% 130% at 12% 0%, var(--glow-lb), transparent 72%), radial-gradient(60% 130% at 92% 8%, var(--glow-lfm), transparent 72%); padding:24px 20px; }
+  .glow h2 { font-size:28px; line-height:1.15; letter-spacing:-.025em; font-weight:800; margin-bottom:8px; }
+  .glow p { color:var(--text); font-size:15px; margin:0 0 16px; }
+
+  /* Steps and fields */
+  ol.steps { list-style:none; counter-reset:step; margin:0 0 16px; padding:0; color:var(--muted); font-size:14px; }
+  ol.steps li { counter-increment:step; position:relative; padding:2px 0 2px 36px; margin:8px 0; }
+  ol.steps li::before { content:counter(step); position:absolute; left:0; top:1px; width:24px; height:24px; border-radius:50%; background:var(--raised); color:var(--accent); font-size:12px; font-weight:700; line-height:24px; text-align:center; }
+  #lb-form.again { margin-top:16px; }
   #lb-form.again ol.steps li:first-child { display:none; }
-  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  label { display:block; font-size:14px; font-weight:600; margin:16px 0 6px; }
   /* 16px: below that, iOS zooms the whole page when a field takes the focus. */
-  input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #6f737d; background:#0c0d0f; color:var(--text); font:inherit; font-size:16px; }
-  input[aria-invalid="true"] { border-color:var(--err); }
-  input:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline:2px solid #7aa2ff; outline-offset:2px; }
-  a { color:var(--link); }
-  .connected, .connected .acts, .connected .confirm { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; }
-  .connected .who { color:var(--ok); font-weight:600; min-width:0; overflow-wrap:anywhere; }
-  .connected .who.warn { color:var(--warn); }
-  .connected .confirm { flex-basis:100%; font-size:13px; color:var(--muted); }
-  .why { color:var(--warn); font-size:13px; margin:4px 0 10px; }
-  .state { font-size:13px; }
-  .state:not(:empty) { margin-top:10px; }
+  input { width:100%; min-height:48px; padding:12px 14px; border-radius:10px; border:1px solid var(--edge); background:var(--field); color:var(--text); font:inherit; font-size:16px; }
+  input[aria-invalid="true"] { border-color:var(--err); box-shadow:0 0 0 1px var(--err); }
+
+  /* Connected account */
+  .connected { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+  .connected .who { display:grid; grid-template-columns:auto 1fr; column-gap:12px; min-width:0; font-size:13px; line-height:1.35; color:var(--muted); }
+  .connected .who > :first-child { grid-row:1 / 3; align-self:center; width:40px; height:40px; border:2px solid var(--ok); border-radius:50%; color:var(--ok); font-size:18px; font-weight:700; line-height:36px; text-align:center; }
+  .connected .who.warn > :first-child { border-color:var(--warn); color:var(--warn); }
+  .connected .who strong { grid-column:2; font-size:18px; letter-spacing:-.01em; color:var(--text); overflow-wrap:anywhere; }
+  .acts, .connected .confirm { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .connected .confirm { flex-basis:100%; font-size:14px; }
+  .connected .confirm > :first-child { flex-basis:100%; }
+  .why { color:var(--warn); font-size:14px; margin:12px 0 0; }
+  #lfm-form { margin-top:12px; }
+
+  /* Sending */
+  .sync { font-size:14px; color:var(--muted); margin-top:16px; padding-top:16px; border-top:1px solid var(--line); }
+  .sync p { margin:0; }
+  .sync p:first-child { position:relative; padding-left:20px; }
+  .sync p:first-child::before { content:""; position:absolute; left:2px; top:7px; width:8px; height:8px; border-radius:50%; background:var(--ok); }
+  .sync[data-state="waiting"] p:first-child::before { background:var(--warn); }
+  .sync[data-state="paused"] p:first-child::before { background:none; border:2px solid var(--muted); }
+  .sync .problem { color:var(--warn); margin-top:4px; padding-left:20px; }
+  .sync .problem small { display:block; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+  .sync .acts { margin-top:12px; }
+  .state { font-size:14px; }
+  .state:not(:empty) { margin-top:12px; }
   .state.err { color:var(--err); }
-  .state small { display:block; color:var(--muted); }
-  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
-  button { padding:10px 16px; border-radius:8px; border:1px solid var(--line); background:#24262b; color:var(--text); font:inherit; cursor:pointer; }
-  button.primary { background:#ececec; color:#111; border-color:#ececec; font-weight:600; }
-  button.link { background:none; border:none; color:var(--link); padding:6px 2px; min-height:32px; font-size:13px; text-decoration:underline; }
-  button.link.danger { color:var(--err); }
-  button:disabled { opacity:.6; cursor:progress; }
-  .success { border-color:#2c6b52; background:#132a21; }
-  .success h2 { color:var(--ok); }
-  .success .row { align-items:center; gap:0 14px; }
-  .success a { font-size:13px; display:inline-flex; align-items:center; min-height:32px; }
-  #global { margin-top:12px; font-size:13px; color:var(--muted); min-height:1.2em; }
+  .state small { display:block; font-size:13px; color:var(--muted); }
+
+  /* Buttons */
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+  .glow .row { margin-top:0; }
+  button, a.btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:10px 20px; border-radius:999px; border:1px solid var(--edge); background:transparent; color:var(--text); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button.primary, a.btn.primary { background:var(--action); border-color:var(--action); color:var(--on-action); }
+  button.small, a.btn.small { min-height:40px; padding:6px 14px; font-size:14px; border-color:var(--line); background:var(--raised); }
+  button.danger { color:var(--err); border-color:var(--err); }
+  button.link { display:inline; min-height:32px; padding:4px 2px; border:0; border-radius:4px; font-size:13px; text-decoration:underline; text-underline-offset:3px; }
+  button:disabled { opacity:.65; cursor:progress; }
+  button[aria-disabled="true"] { opacity:.65; cursor:progress; }
+  #save { flex:1 1 auto; }
+  #global { margin-top:12px; font-size:14px; color:var(--muted); min-height:1.5em; text-align:center; }
+  @media (hover: hover) {
+    button.small:hover, a.btn.small:hover { border-color:var(--edge); }
+    .tabs button:hover { color:var(--text); }
+    .tabs button[aria-selected="true"]:hover { color:var(--on-action); }
+  }
   .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
   /* "My twin": the site fills what is left of the screen, so only the site scrolls. */
-  body.twin main { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; padding-bottom:12px; }
+  body.twin main { max-width:960px; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; padding-top:12px; padding-bottom:12px; }
   body.twin p.lead { display:none; }
-  body.twin .tabs { margin-bottom:8px; }
+  body.twin h1 { font-size:18px; }
+  body.twin .logo { width:31px; height:20px; }
+  body.twin .tabs { margin:10px 0; }
   #panel-twin:not([hidden]), #twin-wrap:not([hidden]) { flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
-  .twin-bar { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; margin:0 0 6px; font-size:13px; color:var(--muted); }
-  .twin-bar a { display:inline-flex; align-items:center; min-height:32px; }
-  #twin-link { margin:0 0 8px; font-size:13px; }
-  #twin-frame { flex:1 1 auto; width:100%; min-height:400px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
+  .twin-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 10px; font-size:13px; color:var(--muted); }
+  .twin-bar a.btn.small, .twin-bar button.small { font-size:13px; padding:6px 10px; }
+  #twin-link { margin:0 0 8px; }
+  #twin-frame { flex:1 1 auto; width:100%; min-height:400px; border:0; background:var(--bg); }
   [hidden] { display:none !important; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tabs::before { transition:transform 220ms var(--ease); }
+    .tabs button { transition:color 150ms; }
+    button, a.btn { transition:transform 120ms var(--ease), border-color 150ms; }
+    button:active, a.btn:active { transform:scale(.98); }
+    .tabs button:active { transform:none; }
+    #done-box:not([hidden]) { animation:rise 300ms var(--ease); }
+    @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  }
+  /* High contrast removes backgrounds: the chosen tab keeps a system color. */
+  @media (forced-colors: active) {
+    .tabs::before { background:Highlight; }
+    .tabs button[aria-selected="true"] { color:HighlightText; forced-color-adjust:none; }
+    .dot, .sync p:first-child::before { border:4px solid CanvasText; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>TwinScrobble</h1>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 44 28" aria-hidden="true" focusable="false"><circle cx="30" cy="14" r="14" fill="#e0331f"/><circle cx="14" cy="14" r="14" fill="#eb743b" fill-opacity=".92"/></svg>
+    <h1>TwinScrobble</h1>
+  </div>
   <p class="lead" data-t="lead">Sends what you play in Spotube to ListenBrainz (free). Last.fm is optional.</p>
 
   <div class="tabs" role="tablist" aria-label="Sections" data-t-label="tabsLabel">
@@ -80,31 +170,39 @@
   <div id="said" class="sr-only" role="status"></div>
 
   <div id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts">
-    <section id="done-box" class="success" hidden>
+    <section id="done-box" class="glow" hidden>
       <h2 id="done-title" tabindex="-1" data-t="readyTitle">All set!</h2>
-      <p class="hint" style="color:var(--text)" data-t="readyText">Play a song in Spotube: it shows up on your ListenBrainz profile after half the track (or 4 minutes).</p>
-      <div class="row" style="margin-top:6px">
-        <a id="lb-profile" href="https://listenbrainz.org/" target="_blank" rel="noopener" data-t="seeProfile">See my profile</a>
-        <button type="button" class="link" id="go-twin" data-t="seeTwin">See my musical twin</button>
+      <p data-t="readyText">Play a song in Spotube: it shows up on your ListenBrainz profile after half the track (or 4 minutes).</p>
+      <div class="row">
+        <button type="button" class="primary" id="go-twin" data-t="seeTwin">See my musical twin</button>
+        <a class="btn" id="lb-profile" href="https://listenbrainz.org/" target="_blank" rel="noopener" data-t="seeProfile">See my profile</a>
       </div>
     </section>
 
     <form id="form" autocomplete="off" novalidate>
       <section aria-labelledby="lb-title">
-        <h2 id="lb-title" tabindex="-1"><span class="dot" style="background:var(--lb)"></span>ListenBrainz</h2>
+        <h2 id="lb-title" tabindex="-1"><span class="dot"></span>ListenBrainz</h2>
         <div id="lb-connected" class="connected" hidden>
           <span class="who" id="lb-who"><span aria-hidden="true">✓</span> <span data-t="connectedAs">Connected as</span> <strong id="lb-user"></strong></span>
           <span class="acts" id="lb-acts">
-            <button type="button" class="link" id="lb-change" data-t="changeToken">Change token</button>
-            <button type="button" class="link" id="lb-logout" data-t="disconnect">Disconnect</button>
+            <button type="button" class="small" id="lb-change" data-t="changeToken">Change token</button>
+            <button type="button" class="small" id="lb-logout" data-t="disconnect">Disconnect</button>
           </span>
           <span class="confirm" id="lb-confirm" hidden>
             <span data-t="confirmOut">Disconnect? Plays not sent yet will be dropped.</span>
-            <button type="button" class="link danger" id="lb-logout-yes" data-t="disconnect">Disconnect</button>
-            <button type="button" class="link" id="lb-logout-no" data-t="cancel">Cancel</button>
+            <button type="button" class="small danger" id="lb-logout-yes" data-t="disconnect">Disconnect</button>
+            <button type="button" class="small" id="lb-logout-no" data-t="cancel">Cancel</button>
           </span>
         </div>
         <p class="why" id="lb-why" hidden data-t="needsLoginLb">ListenBrainz stopped accepting the saved token. Paste the token again and press Connect; the plays waiting to be sent are kept.</p>
+        <div id="lb-sync" class="sync" hidden>
+          <p id="lb-sync-text"></p>
+          <p id="lb-sync-error" class="problem" hidden></p>
+          <div class="acts">
+            <button type="button" class="small" id="lb-retry" data-t="retryNow" aria-describedby="lb-sync-text">Try now</button>
+            <button type="button" class="small" id="lb-pause" aria-describedby="lb-sync-text">Pause</button>
+          </div>
+        </div>
         <div id="lb-form">
           <ol class="steps">
             <li><span data-t="step1">Create a free account at</span> <a href="https://listenbrainz.org/" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
@@ -118,26 +216,34 @@
       </section>
 
       <details class="svc" id="lfm-box">
-        <summary class="svc-title" id="lfm-summary"><span class="dot" style="background:var(--lfm)"></span>Last.fm <span class="tag" data-t="lfmTag">optional · needs Last.fm Pro</span></summary>
+        <summary class="svc-title" id="lfm-summary"><span class="dot lfm"></span>Last.fm <span class="tag" data-t="lfmTag">optional · needs Last.fm Pro</span></summary>
         <p class="hint" data-t="lfmPro">Last.fm now gives API keys only to Last.fm Pro subscribers. Without one, use ListenBrainz alone: it can import your Last.fm history.</p>
         <div id="lfm-connected" class="connected" hidden>
           <span class="who" id="lfm-who"><span aria-hidden="true">✓</span> <span data-t="connectedAs">Connected as</span> <strong id="lfm-user-name"></strong></span>
           <span class="acts" id="lfm-acts">
-            <button type="button" class="link" id="lfm-logout" data-t="disconnect">Disconnect</button>
+            <button type="button" class="small" id="lfm-logout" data-t="disconnect">Disconnect</button>
           </span>
           <span class="confirm" id="lfm-confirm" hidden>
             <span data-t="confirmOut">Disconnect? Plays not sent yet will be dropped.</span>
-            <button type="button" class="link danger" id="lfm-logout-yes" data-t="disconnect">Disconnect</button>
-            <button type="button" class="link" id="lfm-logout-no" data-t="cancel">Cancel</button>
+            <button type="button" class="small danger" id="lfm-logout-yes" data-t="disconnect">Disconnect</button>
+            <button type="button" class="small" id="lfm-logout-no" data-t="cancel">Cancel</button>
           </span>
         </div>
         <p class="why" id="lfm-why" hidden data-t="needsLoginLfm">Last.fm stopped accepting the saved session. Type your password again and press Connect.</p>
+        <div id="lfm-sync" class="sync" hidden>
+          <p id="lfm-sync-text"></p>
+          <p id="lfm-sync-error" class="problem" hidden></p>
+          <div class="acts">
+            <button type="button" class="small" id="lfm-retry" data-t="retryNow" aria-describedby="lfm-sync-text">Try now</button>
+            <button type="button" class="small" id="lfm-pause" aria-describedby="lfm-sync-text">Pause</button>
+          </div>
+        </div>
         <div id="lfm-form">
           <label for="lfm-user" data-t="lfmUser">Last.fm user name</label>
           <input id="lfm-user" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="username">
           <label for="lfm-password" data-t="lfmPassword">Last.fm password</label>
           <input id="lfm-password" type="password" autocomplete="current-password" aria-describedby="lfm-state">
-          <p class="hint" style="margin-top:6px" data-t="lfmHint">The password goes only to Last.fm to create a session; it is not stored.</p>
+          <p class="hint after" data-t="lfmHint">The password goes only to Last.fm to create a session; it is not stored.</p>
           <p class="hint" id="lfm-key-saved" hidden><span data-t="keySaved">Your saved Last.fm API key will be used.</span> <button type="button" class="link" id="lfm-key-change" data-t="keyChange">Use another key</button></p>
           <div id="lfm-key-fields">
             <p class="hint"><span data-t="keyHint">Your Last.fm API account (Pro), from</span> <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api/account/create</a>:</p>
@@ -159,10 +265,10 @@
   </div>
 
   <div id="panel-twin" role="tabpanel" aria-labelledby="tab-twin" hidden>
-    <section id="twin-need">
+    <section id="twin-need" class="glow">
       <h2 data-t="twinTitle">Your musical twin</h2>
-      <p class="hint" data-t="twinNeed">Connect ListenBrainz in the Accounts tab to find the person who listens like you.</p>
-      <button type="button" id="go-accounts" data-t="goAccounts">Go to Accounts</button>
+      <p data-t="twinNeed">Connect ListenBrainz in the Accounts tab to find the person who listens like you.</p>
+      <button type="button" class="primary" id="go-accounts" data-t="goAccounts">Go to Accounts</button>
     </section>
     <section id="twin-offline" hidden>
       <h2 data-t="twinTitle">Your musical twin</h2>
@@ -171,9 +277,9 @@
     </section>
     <div id="twin-wrap" hidden>
       <p class="twin-bar">
-        <a id="twin-open" href="#" target="_blank" rel="noopener" data-t="openBrowser">Open in the browser</a>
-        <button type="button" class="link" id="twin-copy" data-t="copyLink">Copy link</button>
-        <button type="button" class="link" id="twin-reload" data-t="reload">Reload</button>
+        <a class="btn small" id="twin-open" href="#" target="_blank" rel="noopener" data-t="openBrowser">Open in the browser</a>
+        <button type="button" class="small" id="twin-copy" data-t="copyLink">Copy link</button>
+        <button type="button" class="small" id="twin-reload" data-t="reload">Reload</button>
         <span id="twin-copied" role="status"></span>
       </p>
       <input id="twin-link" type="text" readonly hidden aria-label="Link" data-t-label="linkLabel">
@@ -222,6 +328,8 @@
     noAnswer: ["Spotube did not answer. Try again; if it keeps happening, close this screen and open it again.", "O Spotube não respondeu. Tente de novo; se continuar, feche esta tela e abra outra vez.", "Spotube no respondió. Inténtalo de nuevo; si sigue igual, cierra esta pantalla y ábrela otra vez."],
     nothing: ["Paste your ListenBrainz token (or fill in Last.fm) first.", "Cole primeiro o token do ListenBrainz (ou preencha o Last.fm).", "Pega primero tu token de ListenBrainz (o completa Last.fm)."],
     nothingLfm: ["Fill in your Last.fm user name and password.", "Preencha o usuário e a senha do Last.fm.", "Completa tu usuario y contraseña de Last.fm."],
+    unexpected: ["Something went wrong in the plugin. Try again.", "Algo deu errado no plugin. Tente de novo.", "Algo salió mal en el plugin. Inténtalo de nuevo."],
+    "not-saved": ["Spotube could not save this sign-in. Press Connect to try again.", "O Spotube não conseguiu salvar esta conta. Aperte Conectar para tentar de novo.", "Spotube no pudo guardar esta cuenta. Pulsa Conectar para intentarlo de nuevo."],
     failed: ["Something went wrong. Try again.", "Algo deu errado. Tente de novo.", "Algo salió mal. Inténtalo de nuevo."],
     "lb-token-invalid": ["ListenBrainz did not accept this token. Copy the whole token again from listenbrainz.org/settings.", "O ListenBrainz não aceitou esse token. Copie o token inteiro de novo em listenbrainz.org/settings.", "ListenBrainz no aceptó este token. Copia de nuevo el token completo desde listenbrainz.org/settings."],
     "lb-unavailable": ["Could not reach ListenBrainz right now. Check your connection and try again.", "Não deu para falar com o ListenBrainz agora. Confira a internet e tente de novo.", "No se pudo contactar con ListenBrainz ahora. Revisa tu conexión e inténtalo de nuevo."],
@@ -233,6 +341,18 @@
     "lfm-failed": ["Last.fm did not accept the sign-in. Check the user name, the password and the API key.", "O Last.fm não aceitou o login. Confira o usuário, a senha e a API key.", "Last.fm no aceptó el inicio de sesión. Revisa el usuario, la contraseña y la API key."],
     needsLoginLb: ["ListenBrainz stopped accepting the saved token. Paste the token again and press Connect; the plays waiting to be sent are kept.", "O ListenBrainz deixou de aceitar o token salvo. Cole o token de novo e aperte Conectar; as músicas que esperam o envio continuam guardadas.", "ListenBrainz dejó de aceptar el token guardado. Pega el token de nuevo y pulsa Conectar; las canciones que esperan el envío se conservan."],
     needsLoginLfm: ["Last.fm stopped accepting the saved session. Type your password again and press Connect.", "O Last.fm deixou de aceitar a sessão salva. Digite a senha de novo e aperte Conectar.", "Last.fm dejó de aceptar la sesión guardada. Escribe tu contraseña de nuevo y pulsa Conectar."],
+    allSent: ["Nothing waiting to be sent.", "Nenhuma música esperando o envio.", "Ninguna canción espera el envío."],
+    queuedOne: ["1 play waiting to be sent.", "1 música esperando o envio.", "1 canción espera el envío."],
+    queuedMany: ["{n} plays waiting to be sent.", "{n} músicas esperando o envio.", "{n} canciones esperan el envío."],
+    waitUntil: ["{s} asked to wait until {time}.", "O {s} pediu para esperar até {time}.", "{s} pidió esperar hasta las {time}."],
+    paused: ["Paused: what you play now is not recorded on {s}.", "Pausado: o que você ouvir agora não é registrado no {s}.", "En pausa: lo que escuches ahora no se registra en {s}."],
+    errRetry: ["Last attempt ({time}): {s} could not be reached.", "Última tentativa ({time}): não deu para falar com o {s}.", "Último intento ({time}): no se pudo contactar con {s}."],
+    errTimeout: ["Last attempt ({time}): {s} took too long to answer.", "Última tentativa ({time}): o {s} demorou demais para responder.", "Último intento ({time}): {s} tardó demasiado en responder."],
+    errRejected: ["{s} refused a play ({time}); it will not be sent again.", "O {s} recusou uma música ({time}); ela não será reenviada.", "{s} rechazó una canción ({time}); no se volverá a enviar."],
+    retryNow: ["Try now", "Tentar agora", "Intentar ahora"],
+    retrying: ["Sending…", "Enviando…", "Enviando…"],
+    pause: ["Pause", "Pausar", "Pausar"],
+    resume: ["Resume", "Retomar", "Reanudar"],
     noneYet: ["Connect ListenBrainz to start.", "Conecte o ListenBrainz para começar.", "Conecta ListenBrainz para empezar."],
     twinTitle: ["Your musical twin", "Seu gêmeo musical", "Tu gemelo musical"],
     twinNeed: ["Connect ListenBrainz in the Accounts tab to find the person who listens like you.", "Conecte o ListenBrainz na aba Contas para achar a pessoa que ouve música como você.", "Conecta ListenBrainz en la pestaña Cuentas para encontrar a la persona que escucha como tú."],
@@ -263,6 +383,12 @@
   var lfmBroken = false;
   var changingToken = false;
   var otherKey = false;
+  var NAMES = { lb: "ListenBrainz", lfm: "Last.fm" };
+  var WHICH = { lb: "listenbrainz", lfm: "lastfm" };
+  var retrying = null;
+  var retryId = 0;
+  var retryTimer = null;
+  var syncTimer = null;
   function $(id) { return document.getElementById(id); }
 
   // Channel 2: the plugin polls this function through evaluateJavaScript.
@@ -301,7 +427,10 @@
   function updateSave() {
     var lbPending = !$("lb-form").hidden;
     var lfmPending = $("lfm-box").open && !$("lfm-form").hidden;
-    show($("save"), lbPending || lfmPending);
+    var pending = lbPending || lfmPending;
+    show($("save"), pending);
+    // One filled button at a time: "See my musical twin" gives it to "Connect" while that one shows.
+    $("go-twin").className = pending ? "" : "primary";
   }
   $("lfm-box").addEventListener("toggle", updateSave);
 
@@ -342,6 +471,60 @@
     who.children[0].textContent = broken ? "!" : "✓";
     who.children[1].textContent = t(broken ? "account" : "connectedAs");
   }
+  function fill(key, prefix, time) {
+    return t(key).replace("{s}", NAMES[prefix]).replace("{time}", time ? clock(time) : "");
+  }
+  // Time alone for today; with the date when it is older.
+  function clock(ms) {
+    var d = new Date(ms), l = document.documentElement.lang;
+    var time = d.toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit" });
+    return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString(l, { day: "2-digit", month: "2-digit" }) + " " + time;
+  }
+  function syncText(prefix, sync) {
+    var waiting = !sync.queued ? t("allSent") : sync.queued === 1 ? t("queuedOne") : t("queuedMany").replace("{n}", sync.queued);
+    if (sync.paused) return fill("paused", prefix) + (sync.queued ? " " + waiting : "");
+    if (sync.queued && sync.blockedUntil > Date.now()) waiting += " " + fill("waitUntil", prefix, sync.blockedUntil);
+    return waiting;
+  }
+  // Plays waiting, last problem, "Try now" and "Pause" of one connected service.
+  function viewSync(prefix, sync, broken) {
+    show($(prefix + "-sync"), !!sync);
+    if (!sync) return;
+    $(prefix + "-sync").setAttribute("data-state", sync.paused ? "paused" : sync.queued ? "waiting" : "ok");
+    var blocked = sync.blockedUntil > Date.now();
+    $(prefix + "-sync-text").textContent = syncText(prefix, sync);
+    var error = sync.error;
+    var keys = { retry: "errRetry", timeout: "errTimeout", rejected: "errRejected" };
+    // A network problem only matters while something is still waiting.
+    var tell = !!error && !!keys[error.kind] && (error.kind === "rejected" || sync.queued > 0);
+    var box = $(prefix + "-sync-error");
+    show(box, tell);
+    box.textContent = tell ? fill(keys[error.kind], prefix, error.at) : "";
+    if (tell && error.detail) {
+      var detail = document.createElement("small");
+      detail.textContent = error.detail;
+      box.appendChild(detail);
+    }
+    var retry = $(prefix + "-retry"), pause = $(prefix + "-pause");
+    var hadFocus = document.activeElement === retry;
+    show(retry, sync.queued > 0 && !sync.paused && !broken && !blocked);
+    retry.textContent = t(retrying === prefix ? "retrying" : "retryNow");
+    // Not "disabled": the button keeps the keyboard focus while it works.
+    retry.setAttribute("aria-disabled", String(!!retrying));
+    pause.textContent = t(sync.paused ? "resume" : "pause");
+    if (hadFocus && retry.hidden) pause.focus();
+  }
+  function viewSyncs() {
+    var lb = last.listenbrainzSync, lfm = last.lastfmSync;
+    viewSync("lb", lbUser ? lb : null, lbBroken);
+    viewSync("lfm", last.lastfmUser ? lfm : null, lfmBroken);
+    // "Try now" comes back by itself when the wait asked by the service ends.
+    clearTimeout(syncTimer);
+    var ends = [lb, lfm].map(function (x) { return x && x.blockedUntil > Date.now() ? x.blockedUntil : Infinity; });
+    var next = Math.min(ends[0], ends[1]);
+    if (next < Infinity) syncTimer = setTimeout(viewSyncs, next - Date.now() + 500);
+  }
+  function endRetry() { clearTimeout(retryTimer); retrying = null; }
   function view() {
     var s = last;
     // ListenBrainz: connected view, or the steps and token field.
@@ -365,6 +548,7 @@
     show($("lfm-key-saved"), storedKey);
     show($("lfm-key-fields"), !s.lastfmBuiltInKey && !storedKey);
     if (lfmBroken && !$("lfm-user").value) $("lfm-user").value = s.lastfmUser;
+    viewSyncs();
     updateSave();
   }
 
@@ -429,12 +613,32 @@
 
   window.twinUpdate = function (s) {
     s = s || {};
+    // Result of sending the waiting plays: never the answer to a "Connect" still in progress, and
+    // the answer to "Try now" only when it carries the id of that request.
+    if (s.background) {
+      var asked = retrying && s.replyTo === retryId ? retrying : null;
+      if (asked) endRetry();
+      last = s;
+      lbUser = s.listenbrainzUser || null;
+      lbBroken = !!(lbUser && s.listenbrainzAuthError);
+      lfmBroken = !!(s.lastfmUser && s.lastfmAuthError);
+      if (lbBroken) show($("done-box"), false);
+      view();
+      if (asked) {
+        var problem = $(asked + "-sync-error");
+        $("said").textContent = "";
+        $("said").textContent = !$(asked + "-why").hidden ? $(asked + "-why").textContent
+          : $(asked + "-sync-text").textContent + (problem.hidden ? "" : " " + problem.firstChild.textContent);
+      }
+      return "ok";
+    }
     clearTimeout(waitTimer);
     clearTimeout(giveUpTimer);
     setBusy(null);
     $("global").textContent = "";
     var before = lbUser;
     var beforeLfm = last.lastfmUser;
+    var wasPaused = [!!(last.listenbrainzSync || {}).paused, !!(last.lastfmSync || {}).paused];
     var inLb = $("lb-connected").contains(document.activeElement);
     var inLfm = $("lfm-connected").contains(document.activeElement);
     var lbOk = !!(s.listenbrainz && s.listenbrainz.ok);
@@ -465,6 +669,8 @@
     if (lbOk && lbUser) said = t("connectedAs") + " " + lbUser + ".";
     else if (lfmOk && s.lastfmUser) said = t("connectedAs") + " " + s.lastfmUser + ".";
     else if ((before && !lbUser) || (beforeLfm && !s.lastfmUser)) said = t("disconnected");
+    else if (lbUser && s.listenbrainzSync && !!s.listenbrainzSync.paused !== wasPaused[0]) said = syncText("lb", s.listenbrainzSync);
+    else if (s.lastfmUser && s.lastfmSync && !!s.lastfmSync.paused !== wasPaused[1]) said = syncText("lfm", s.lastfmSync);
     if (said) $("said").textContent = said;
     if (lbOk && lbUser) $("done-title").focus();
     else if ((lfmOk && s.lastfmUser) || (inLfm && !s.lastfmUser)) $("lfm-summary").focus();
@@ -506,6 +712,21 @@
   });
   $("lfm-key-change").addEventListener("click", function () { otherKey = true; view(); $("lfm-key").focus(); });
 
+  ["lb", "lfm"].forEach(function (prefix) {
+    $(prefix + "-retry").addEventListener("click", function () {
+      if (retrying) return;
+      retrying = prefix;
+      send({ action: "retry", which: WHICH[prefix] }, true);
+      retryId = nextId;
+      viewSyncs();
+      retryTimer = setTimeout(function () { endRetry(); viewSyncs(); $("global").textContent = t("noAnswer"); }, 45000);
+    });
+    $(prefix + "-pause").addEventListener("click", function () {
+      var sync = (prefix === "lb" ? last.listenbrainzSync : last.lastfmSync) || {};
+      send({ action: sync.paused ? "resume" : "pause", which: WHICH[prefix] });
+    });
+  });
+
   // Disconnecting drops the plays not sent yet, so it asks first.
   function confirmOut(prefix, on, quiet) {
     show($(prefix + "-acts"), !on);
@@ -514,10 +735,10 @@
   }
   $("lb-logout").addEventListener("click", function () { confirmOut("lb", true); });
   $("lb-logout-no").addEventListener("click", function () { confirmOut("lb", false); });
-  $("lb-logout-yes").addEventListener("click", function () { changingToken = false; show($("done-box"), false); send({ action: "logout", which: "listenbrainz" }); });
+  $("lb-logout-yes").addEventListener("click", function () { changingToken = false; $("lb-token").value = ""; show($("done-box"), false); send({ action: "logout", which: "listenbrainz" }); });
   $("lfm-logout").addEventListener("click", function () { confirmOut("lfm", true); });
   $("lfm-logout-no").addEventListener("click", function () { confirmOut("lfm", false); });
-  $("lfm-logout-yes").addEventListener("click", function () { send({ action: "logout", which: "lastfm" }); });
+  $("lfm-logout-yes").addEventListener("click", function () { $("lfm-password").value = ""; $("lfm-secret").value = ""; send({ action: "logout", which: "lastfm" }); });
 
   // Ask for the current state on every load (also after coming back from a link opened in this view).
   send({ action: "status" }, true);

@@ -18,6 +18,6 @@ account on the plugin's sign-in page.
 ## Layout
 
 - `src/commonMain` – providers (`ListenBrainz.kt`, `Lastfm.kt`), `DualScrobbler`, sign-in (`LoginController`, `RealCoreAPI`)
-- `src/loginPage/login.html` – the sign-in page shown in Spotube's WebView (turned into a Kotlin constant at build time)
+- `src/loginPage/login.html` – the sign-in page shown in Spotube's WebView (turned into a Kotlin constant at build time). Its look and wording follow [DESIGN.md](../DESIGN.md)
 - `src/jsMain/js.kt` – Zipline entry point
 - `src/jvmTest` – unit tests and `PluginRuntimeTest`, which loads the compiled plugin into QuickJS like Spotube does

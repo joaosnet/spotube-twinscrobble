@@ -59,11 +59,12 @@ fun main() {
             storage = storage,
             listenBrainz = listenBrainz,
             lastfm = lastfm,
+            scrobbler = scrobbler,
             lastfmCredentials = { lastfmProvider.credentials() },
             hasBuiltInLastfmKey = { LastfmBuild.hasBuiltIn() },
             onLoginStateChanged = { core.refreshLoginState() },
         )
-        core = RealCoreAPI(webview, storage, service, controller)
+        core = RealCoreAPI(webview, storage, service, controller, onStart = { scrobbler.retryQueued() })
 
         zipline.bind<CoreAPI>(CoreAPI_SERVICE_NAME, core)
         zipline.bind<ScrobbleAPI>(ScrobbleAPI_SERVICE_NAME, RealScrobbleAPI(scrobbler, service.log))

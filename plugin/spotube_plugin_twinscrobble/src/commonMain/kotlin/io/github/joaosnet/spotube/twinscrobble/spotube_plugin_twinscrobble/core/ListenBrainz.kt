@@ -35,7 +35,7 @@ class ListenBrainzClient(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            return TokenCheck.Unavailable("Could not reach ListenBrainz: ${error.message ?: error::class.simpleName}")
+            return TokenCheck.Unavailable("Could not reach ListenBrainz")
         }
         if (response.statusCode == 429) return TokenCheck.Unavailable("ListenBrainz is rate limiting requests; try again in a minute", busy = true)
         if (response.statusCode >= 500) return TokenCheck.Unavailable("ListenBrainz returned HTTP ${response.statusCode}", busy = true)
@@ -46,7 +46,7 @@ class ListenBrainzClient(
         return if (parsed.valid && !user.isNullOrBlank()) {
             TokenCheck.Valid(user)
         } else {
-            TokenCheck.Invalid(parsed.message ?: "Token invalid")
+            TokenCheck.Invalid("Token invalid")
         }
     }
 
@@ -62,7 +62,7 @@ class ListenBrainzClient(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            return SendOutcome.Retryable("network: ${error.message ?: error::class.simpleName}")
+            return SendOutcome.Retryable(NETWORK_ERROR)
         }
         return outcomeOf(response)
     }
@@ -116,22 +116,21 @@ class ListenBrainzProvider(
     override val maxBatch = 100
     override val maxAgeSeconds: Long? = null
 
-    override suspend fun isConfigured() = !storage.getString(StorageKeys.LB_TOKEN).isNullOrBlank()
+    override suspend fun session(): ProviderSession? =
+        storage.getString(StorageKeys.LB_TOKEN)?.takeIf(String::isNotBlank)?.let { Session(it) }
 
-    override suspend fun nowPlaying(play: PendingScrobble): SendOutcome {
-        val token = token() ?: return SendOutcome.AuthFailed("not connected")
-        val current = play.copy(durationMs = play.nowPlayingRemainingMs())
-        return client.submit(token, LbListenType.PLAYING_NOW, listOf(ListenBrainzClient.listenOf(current, includeTimestamp = false)))
+    private inner class Session(private val token: String) : ProviderSession {
+        override suspend fun nowPlaying(play: PendingScrobble): SendOutcome {
+            val current = play.copy(durationMs = play.nowPlayingRemainingMs())
+            return client.submit(token, LbListenType.PLAYING_NOW, listOf(ListenBrainzClient.listenOf(current, includeTimestamp = false)))
+        }
+
+        override suspend fun scrobble(plays: List<PendingScrobble>): SendOutcome {
+            if (plays.isEmpty()) return SendOutcome.Ok
+            val type = if (plays.size == 1) LbListenType.SINGLE else LbListenType.IMPORT
+            return client.submit(token, type, plays.map { ListenBrainzClient.listenOf(it, includeTimestamp = true) })
+        }
     }
-
-    override suspend fun scrobble(plays: List<PendingScrobble>): SendOutcome {
-        if (plays.isEmpty()) return SendOutcome.Ok
-        val token = token() ?: return SendOutcome.AuthFailed("not connected")
-        val type = if (plays.size == 1) LbListenType.SINGLE else LbListenType.IMPORT
-        return client.submit(token, type, plays.map { ListenBrainzClient.listenOf(it, includeTimestamp = true) })
-    }
-
-    private suspend fun token() = storage.getString(StorageKeys.LB_TOKEN)?.takeIf(String::isNotBlank)
 
     companion object {
         const val ID = "listenbrainz"

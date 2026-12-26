@@ -8,11 +8,41 @@
   --lb: #eb743b;
   --lfm: #e0331f;
   --focus: #8fb3ff;
+  --field: #0a0b0c;
+  --edge: #77736c;
+  --on-action: #111;
+  --action-hover: #fff;
+  --accent: #eb743b;
+  --err: #ff8a7a;
+  --glow-lb: 55%;
+  --glow-lfm: 45%;
   --radius: 14px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
   background: var(--bg);
   color: var(--text);
+}
+
+/* Inside the plugin page the frame has no border, so it follows the system theme like the page around
+   it. Same values as DESIGN.md. On its own, the site is always dark. */
+@media (prefers-color-scheme: light) {
+  :root.embed {
+    color-scheme: light;
+    --bg: #f6f2ea;
+    --surface: #fffdf8;
+    --line: #ddd6c9;
+    --text: #1b1a18;
+    --muted: #635d53;
+    --focus: #2456c9;
+    --field: #ffffff;
+    --edge: #857e72;
+    --on-action: #fffdf8;
+    --action-hover: #000;
+    --accent: #a4430f;
+    --err: #b3261e;
+    --glow-lb: 34%;
+    --glow-lfm: 20%;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -39,7 +69,7 @@ a { color: var(--focus); }
 /* Compact layout when shown inside the TwinScrobble plugin page (?embed=1): the frame is small,
    so the list of other sites stays out and the margins are tighter. */
 .embed .top, .embed .intro > h1, .embed .other-ways { display: none; }
-.embed .page { padding: 0.9rem 0.9rem 1.5rem; gap: 1.25rem; }
+.embed .page { padding: 0.5rem 0.25rem 1.5rem; gap: 1.25rem; }
 .embed .lead { margin-block-end: 1rem; }
 .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; letter-spacing: 0.02em; }
 .logo {
@@ -79,8 +109,8 @@ input, select {
   font: inherit;
   font-size: max(1rem, 1em);
   color: var(--text);
-  background: #0a0b0c;
-  border: 1px solid #77736c;
+  background: var(--field);
+  border: 1px solid var(--edge);
   border-radius: 10px;
   padding: 0.7rem 0.85rem;
   min-block-size: 48px;
@@ -94,7 +124,7 @@ input, select {
   display: inline-flex; align-items: center; min-block-size: 44px; padding: 0.5rem 1rem;
   border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
 }
-.mode:has(:checked) span { background: var(--text); color: #111; border-color: var(--text); }
+.mode:has(:checked) span { background: var(--text); color: var(--on-action); border-color: var(--text); }
 .mode:has(:focus-visible) span { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
@@ -102,20 +132,20 @@ button {
   font: inherit; cursor: pointer; min-block-size: 48px; padding: 0.65rem 1.2rem;
   border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text);
 }
-button.primary { background: var(--text); color: #111; border-color: var(--text); font-weight: 650; }
-button.secondary { background: transparent; border-color: #5d5a55; }
+button.primary { background: var(--text); color: var(--on-action); border-color: var(--text); font-weight: 650; }
+button.secondary { background: transparent; border-color: var(--edge); }
 button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 button.small { min-block-size: 36px; padding: 0.3rem 0.8rem; font-size: 0.9rem; }
 button:disabled { opacity: 0.65; cursor: progress; }
 @media (hover: hover) {
-  button.primary:hover { background: #fff; }
+  button.primary:hover { background: var(--action-hover); }
   button.secondary:hover, button.ghost:hover { border-color: var(--muted); color: var(--text); }
 }
 
 .status { min-block-size: 1.5em; color: var(--muted); }
 /* An empty live region stays in the page for screen readers, but leaves no hole (line plus two gaps) in the column. */
 .result > .status:empty, form > .status:empty { position: absolute; min-block-size: 0; }
-.error { color: #ff8a7a; margin: 0; }
+.error { color: var(--err); margin: 0; }
 .saved { margin-inline-start: 0.75rem; color: var(--muted); }
 
 .settings { margin-block-start: 2rem; border-block-start: 1px solid var(--line); padding-block-start: 1rem; }
@@ -129,8 +159,8 @@ button:disabled { opacity: 0.65; cursor: progress; }
 .twin-card {
   position: relative; overflow: hidden; border-radius: 24px; padding: clamp(1.5rem, 5vw, 3.5rem);
   background:
-    radial-gradient(60% 90% at 20% 20%, color-mix(in srgb, var(--lb) 55%, transparent), transparent 70%),
-    radial-gradient(60% 90% at 80% 30%, color-mix(in srgb, var(--lfm) 45%, transparent), transparent 70%),
+    radial-gradient(60% 90% at 20% 20%, color-mix(in srgb, var(--lb) var(--glow-lb), transparent), transparent 70%),
+    radial-gradient(60% 90% at 80% 30%, color-mix(in srgb, var(--lfm) var(--glow-lfm), transparent), transparent 70%),
     var(--surface);
 }
 .twin-card .eyebrow:focus { outline: none; }
@@ -142,7 +172,7 @@ button:disabled { opacity: 0.65; cursor: progress; }
 
 .highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 .highlight { container-type: inline-size; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; }
-.highlight h3 { margin: 0; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lb); }
+.highlight h3 { margin: 0; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .highlight .value { font-size: 1.6rem; font-weight: 700; margin: 0.4rem 0 0; overflow-wrap: anywhere; }
 .highlight .sub { margin: 0; color: var(--muted); }
 

@@ -13,12 +13,21 @@ const lbArtists: Record<string, [string, number][]> = {
   gemea: [['Gal Costa', 260], ['Caetano Veloso', 240], ['Tim Maia', 90], ['Hermeto Pascoal', 8]],
   primo: [['Radiohead', 50], ['Björk', 40]],
   novato: [],
+  recente: [],
+  recente2: [],
+  semfaixas: [['Gal Costa', 90]],
 };
 const lbRecordings: Record<string, [string, string, number][]> = {
   voce: [['Sozinho', 'Caetano Veloso', 30]],
   gemea: [['Sozinho', 'Caetano Veloso', 40], ['Baby', 'Gal Costa', 35], ['Ela Partiu', 'Tim Maia', 10]],
   primo: [['Reckoner', 'Radiohead', 9]],
   novato: [],
+};
+/** Plays of people whose all-time statistics ListenBrainz has not computed yet. */
+const lbListens: Record<string, [string, string, string[]?][]> = {
+  recente: [['Baby', 'Gal Costa'], ['Baby', 'Gal Costa'], ['sozinho (ao vivo)', 'caetano', ['Caetano Veloso']], ['Reckoner', 'Radiohead']],
+  semfaixas: [['Baby', 'Gal Costa'], ['Baby', 'Gal Costa'], ['Reckoner', 'Radiohead']],
+  recente2: [['Vaca Profana', 'Gal Costa'], ['Baby', 'Gal Costa'], ['Dueto', 'Gal e Caetano', ['Gal Costa', 'Caetano Veloso']]],
 };
 const lfmArtists: Record<string, [string, number][]> = {
   voce_lfm: [['caetano veloso', 320], ['Björk', 100], ['Gal Costa', 50]],
@@ -35,6 +44,7 @@ export function fakeApi(rawUrl: string): FakeResponse {
       const user = decodeURIComponent(m[1]);
       if (!(user in lbArtists)) return { status: 404, body: { code: 404, error: 'Cannot find user' } };
       if (user === 'novato') return { status: 200, body: { payload: [] } };
+      if (user === 'recente') return { status: 200, body: { payload: [{ user_name: 'recente2', similarity: 0.15 }] } };
       return { status: 200, body: { payload: [{ user_name: 'gemea', similarity: 0.82 }, { user_name: 'primo', similarity: 0.4 }] } };
     }
     m = path.match(/^\/1\/user\/([^/]+)\/similar-to\/([^/]+)$/);
@@ -54,6 +64,20 @@ export function fakeApi(rawUrl: string): FakeResponse {
         status: 200,
         body: { payload: { recordings: lbRecordings[user].map(([track_name, artist_name, listen_count]) => ({ track_name, artist_name, listen_count })) } },
       };
+    }
+    m = path.match(/^\/1\/user\/([^/]+)\/listens$/);
+    if (m) {
+      const listens = (lbListens[decodeURIComponent(m[1])] ?? []).map(([track_name, artist_name, credits]) => ({
+        track_metadata: {
+          track_name,
+          artist_name,
+          mbid_mapping: credits && {
+            recording_name: track_name,
+            artists: credits.map((name, i) => ({ artist_credit_name: name, join_phrase: i < credits.length - 1 ? ' & ' : '' })),
+          },
+        },
+      }));
+      return { status: 200, body: { payload: { count: listens.length, listens } } };
     }
     if (path.startsWith('/1/cf/recommendation/')) return { status: 204 };
     return { status: 404, body: {} };

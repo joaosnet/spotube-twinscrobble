@@ -162,7 +162,7 @@ describe('App', () => {
     window.history.replaceState(null, '', '/?lb=novato&lang=pt&embed=1');
     render(<App />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Contas novas levam alguns dias');
+    expect(await screen.findByRole('alert')).toHaveTextContent('ainda não tem músicas no ListenBrainz');
     expect(screen.getByText('ListenBrainz · @novato')).toBeInTheDocument();
     expect(screen.queryByLabelText('Usuário do ListenBrainz')).toBeNull();
     // Waiting is the only cure for a new account, so the example is the button in evidence.

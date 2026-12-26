@@ -102,8 +102,10 @@ val generateTwinSources = tasks.register<GenerateTwinSources>("generateTwinSourc
 
 spotubePlugin {
     name = "TwinScrobble (ListenBrainz + Last.fm)"
-    version = "0.1.2"
-    apiVersion = "0.2.0"
+    version = "0.2.0"
+    apiVersion = "0.3.0"
+    // Shows the gear button in Spotube 6.3+, which calls CoreAPI.configure().
+    configurable = true
     description = "Scrobble your Spotube plays to ListenBrainz and/or Last.fm at the same time"
     author = "io.github.joaosnet.spotube.twinscrobble"
     contact = "https://github.com/joaosnet"

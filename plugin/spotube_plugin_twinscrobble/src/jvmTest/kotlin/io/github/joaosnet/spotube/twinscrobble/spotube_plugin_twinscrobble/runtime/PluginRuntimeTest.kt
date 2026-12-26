@@ -12,6 +12,7 @@ import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.test_
 import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.test_utils.FakeWebView
 import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.test_utils.TestFixture
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.serializer
 import kotlinx.coroutines.runBlocking
@@ -119,6 +120,32 @@ class PluginRuntimeTest {
                     scrobble.scrobble(TestFixture.track.copy(timestamp = TestFixture.track.timestamp + 600))
                     assertEquals(afterLimit, http.to("submit-listens").size)
                     assertTrue(storage.values[StorageKeys.queue("listenbrainz")]!!.contains("Sozinho"))
+
+                    // The gear: "Try now" after the limit is over sends both; then pause ListenBrainz.
+                    rateLimited = false
+                    storage.values.remove(StorageKeys.blockedUntil("listenbrainz"))
+                    webView.exited = false
+                    webView.scripts.clear()
+                    webView.pageOutbox.addAll(listOf("[]", """[{"id":11,"action":"retry","which":"listenbrainz"}]"""))
+                    webView.onTake = {
+                        if (storage.values[StorageKeys.queue("listenbrainz")] == null && webView.pageOutbox.isEmpty()) {
+                            webView.pageOutbox.add("""[{"id":12,"action":"pause","which":"listenbrainz"},{"id":13,"action":"done"}]""")
+                        }
+                    }
+                    withTimeout(30_000) { core.configure() }
+                    assertTrue(webView.exited)
+                    assertTrue(webView.updates.first().contains("\"queued\":2"), webView.updates.first())
+                    assertTrue(http.to("submit-listens").last().body!!.contains("\"import\""))
+                    assertEquals("true", storage.values[StorageKeys.paused("listenbrainz")])
+                    val beforePaused = http.to("submit-listens").size
+                    scrobble.scrobble(TestFixture.track.copy(timestamp = TestFixture.track.timestamp + 900))
+                    assertEquals(beforePaused, http.to("submit-listens").size)
+
+                    // Closing the window ends the call, even with a script that never answers.
+                    webView.exited = false
+                    webView.onTake = { webView.closed.tryEmit(Unit); awaitCancellation() }
+                    withTimeout(10_000) { core.configure() }
+                    assertEquals(false, webView.exited)
 
                     core.logout()
                     assertTrue(storage.values.isEmpty())

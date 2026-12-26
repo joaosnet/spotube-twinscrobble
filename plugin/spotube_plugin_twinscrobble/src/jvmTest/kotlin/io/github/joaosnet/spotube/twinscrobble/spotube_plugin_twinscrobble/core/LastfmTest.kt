@@ -32,7 +32,7 @@ class LastfmTest {
     fun scrobblePayloadIsSignedAndComplete() = runTest {
         val http = FakeHttp { FakeHttp.ok(TestFixture.LFM_SCROBBLE_OK) }
 
-        assertEquals(SendOutcome.Ok, provider(http).scrobble(listOf(TestFixture.play)))
+        assertEquals(SendOutcome.Ok, provider(http).session()!!.scrobble(listOf(TestFixture.play)))
 
         val request = http.requests.single()
         assertEquals(LastfmClient.API_URL, request.url)
@@ -55,7 +55,7 @@ class LastfmTest {
     fun nowPlayingUsesUpdateNowPlaying() = runTest {
         val http = FakeHttp { FakeHttp.ok(TestFixture.LFM_NOW_OK) }
 
-        assertEquals(SendOutcome.Ok, provider(http).nowPlaying(TestFixture.play))
+        assertEquals(SendOutcome.Ok, provider(http).session()!!.nowPlaying(TestFixture.play))
 
         val form = http.requests.single().form
         assertEquals("track.updateNowPlaying", form["method"])
@@ -74,11 +74,11 @@ class LastfmTest {
         )
         for ((body, expected) in cases) {
             val http = FakeHttp { FakeHttp.status(400, body) }
-            val outcome = provider(http).scrobble(listOf(TestFixture.play))
+            val outcome = provider(http).session()!!.scrobble(listOf(TestFixture.play))
             assertEquals(expected, outcome::class, body)
         }
         val http429 = FakeHttp { FakeHttp.status(429, "") }
-        assertIs<SendOutcome.RateLimited>(provider(http429).scrobble(listOf(TestFixture.play)))
+        assertIs<SendOutcome.RateLimited>(provider(http429).session()!!.scrobble(listOf(TestFixture.play)))
     }
 
     @Test

@@ -4,21 +4,23 @@
 
 Dos proyectos en un repositorio:
 
-1. **[`plugin/`](plugin/)** — *TwinScrobble*, un plugin para **Spotube 6.1+** que envía lo que escuchas a **ListenBrainz** (gratis, el camino principal) y, si tienes una clave de API, también a **Last.fm**, al mismo tiempo.
+1. **[`plugin/`](plugin/)** — *TwinScrobble*, un plugin para **Spotube 6.3+** que envía lo que escuchas a **ListenBrainz** (gratis, el camino principal) y, si tienes una clave de API, también a **Last.fm**, al mismo tiempo.
 2. **[`web/`](web/)** — *Gêmeo Musical* (Gemelo Musical), un sitio que encuentra a la persona que escucha música como tú: compatibilidad, artistas en común, el artista "fuera de lo común", una "canción de regalo" y una tarjeta PNG para compartir.
 
 ![Resultado de Gêmeo Musical](docs/result.png)
 
 ## Plugin TwinScrobble
 
-### Instalar en Spotube 6.1
+### Instalar en Spotube 6.3
+
+En Spotube 6.1 o 6.2, quédate en la [versión 0.1.2](https://github.com/joaosnet/spotube-twinscrobble/releases/tag/v0.1.2): las más nuevas necesitan Spotube 6.3.
 
 1. En Spotube, abre **Ajustes → Plugins** (Gestor de plugins) e instálalo de una de estas formas:
    - **Desde la lista de Spotube:** Spotube muestra los plugins de la comunidad publicados en GitHub; busca **Spotube Twinscrobble**.
    - **Desde un enlace:** elige **Descargar desde URL** y pega `https://github.com/joaosnet/spotube-twinscrobble/releases/latest/download/spotube-twinscrobble.smplug`.
    - **Desde un archivo:** descarga `spotube-twinscrobble.smplug` desde la [página de versiones](https://github.com/joaosnet/spotube-twinscrobble/releases/latest) y elige **Instalar desde archivo (.smplug)**.
 2. Revisa los permisos solicitados (Network Requests, Persistent Storage y WebView, sin dominios de cookies) e instala.
-3. En la sección **In use**, elige **TwinScrobble** para el scrobbling (*Logs what you listen to*) y pulsa **Iniciar sesión**.
+3. En la sección **In use**, elige **TwinScrobble** para el scrobbling (*Logs what you listen to*) y pulsa **Iniciar sesión**. Después, el **engranaje** de al lado abre la misma pantalla.
 
 Para actualizar el plugin, instala el archivo nuevo y **cierra y vuelve a abrir Spotube**: hasta que se reinicie, sigue ejecutando la versión anterior.
 
@@ -32,18 +34,19 @@ Para actualizar el plugin, instala el archivo nuevo y **cierra y vuelve a abrir 
 - Cada servicio funciona solo y se puede desconectar por separado desde la misma pantalla; **Cerrar sesión** en Spotube desconecta ambos.
 
 La pantalla de inicio de sesión del plugin está en inglés y en portugués, según el idioma del sistema.
+- **Después de conectar**, el engranaje muestra, en cada servicio, cuántas canciones esperan el envío y por qué falló el último intento, con **Intentar ahora**. **Pausar** deja de registrar en un servicio sin desconectarlo; lo que escuches durante la pausa no se envía después. Desconectar, o conectar otra cuenta, descarta las canciones que aún esperan.
 
 ### Cómo funciona
 
 - Spotube llama al plugin cuando la pista cuenta como scrobble (la mitad de la canción o 4 minutos). En ese momento el plugin envía **reproduciendo ahora** (`playing_now` / `track.updateNowPlaying`) y el **scrobble** (`single` con `listened_at` / `track.scrobble`).
 - Los servicios funcionan en paralelo y aislados: si uno falla, tarda más de 20 s o pide una pausa (`HTTP 429` / `X-RateLimit-Reset-In`), el otro sigue y el reproductor nunca se bloquea.
-- Lo que no se entregó queda en una cola por servicio (hasta 500 pistas) y se reenvía tras el siguiente envío correcto: a ListenBrainz como `import` y a Last.fm en lotes de 50 (Last.fm ignora pistas de más de 14 días).
+- Lo que no se entregó queda en una cola por servicio (hasta 500 pistas) y se reenvía tras el siguiente envío correcto, al abrir Spotube o con **Intentar ahora**: a ListenBrainz como `import` y a Last.fm en lotes de 50 (Last.fm ignora pistas de más de 14 días).
 - Todas las peticiones envían `User-Agent: SpotubeTwinScrobble/<versión> (https://github.com/joaosnet/spotube-twinscrobble)`.
 - La pantalla de inicio de sesión habla con el plugin de dos formas: el puente del WebView y una lectura periódica de la propia página. Así el inicio de sesión funciona aunque el puente nunca esté listo (el error *"The app connection is not ready"*).
 
 **Límites conocidos**
 
-- La API de plugins de Spotube (0.2.0) solo avisa al plugin cuando la pista ya cuenta como scrobble; no hay aviso al empezar una canción ni al saltarla. Por eso "reproduciendo ahora" aparece desde ese punto y dura solo lo que queda de la pista; durante la primera mitad de la siguiente canción queda vacío.
+- La API de plugins de Spotube (0.3.0) solo avisa al plugin cuando la pista ya cuenta como scrobble; no hay aviso al empezar una canción ni al saltarla. Por eso "reproduciendo ahora" aparece desde ese punto y dura solo lo que queda de la pista; durante la primera mitad de la siguiente canción queda vacío.
 - El token y la sesión se guardan en el almacenamiento de plugins de Spotube, sin cifrado propio del plugin. Nunca se escriben en los registros.
 - Spotube no tiene un lugar donde un plugin pueda añadir su propia pantalla (la habilidad `metadata` convertiría el plugin en un proveedor de catálogo y sustituiría al actual). Por eso tu gemelo aparece en la pestaña **Mi gemelo** de la pantalla del propio plugin y en el sitio. Esa pestaña carga el sitio de `joaosnet.github.io` con tu usuario de ListenBrainz después del `#`, parte de la dirección que no se envía al servidor.
 
@@ -64,7 +67,7 @@ Disponible en **https://joaosnet.github.io/spotube-twinscrobble/**. El sitio est
 - Escribe tu usuario de **ListenBrainz** (sin contraseña). **Last.fm** es opcional y está en un bloque plegado, porque leer perfiles de Last.fm requiere una clave de API (solo para suscriptores Pro). Con ambos, las estadísticas se combinan sin contar dos veces la misma canción.
 - **Encontrar a mi gemelo**: con ListenBrainz usa `similar-users` y compara las estadísticas de artistas; solo con Last.fm, compara con tus amigos (Last.fm no tiene una lista pública de usuarios similares).
 - **Comparar con alguien**: compara dos perfiles y crea un **enlace de invitación** (`?with=lb:usuario` o `?with=lfm:usuario`).
-- **Modo demo**: datos de ejemplo para probarlo todo, incluso con una cuenta nueva. Las cuentas nuevas de ListenBrainz tardan unos días en tener estadísticas.
+- **Modo demo**: datos de ejemplo para probarlo todo, incluso con una cuenta nueva. Mientras ListenBrainz no calcula las estadísticas de un perfil, el sitio cuenta sus últimas 1000 canciones. La lista de personas parecidas sigue viniendo de ListenBrainz y puede tardar unos días en una cuenta nueva.
 - **Tarjeta PNG** de 1080×1350 para compartir y enlace al perfil del gemelo.
 
 | | |
@@ -93,8 +96,8 @@ npm run test:e2e     # build + Playwright con APIs simuladas
 
 ### Encontrar a tu gemelo dentro de Spotube
 
-- **Hecho (llega en la 0.1.2):** una pestaña **Mi gemelo** en la propia pantalla del plugin (la que se abre con **Iniciar sesión**), con tu gemelo, los artistas en común y la canción de regalo, sin salir del reproductor.
-- **Siguiente: un área "Plugins" en Spotube.** La API de plugins actual (0.2.0) tiene cuatro habilidades (`metadata`, `audio`, `lyrics`, `scrobble`), y ninguna permite que un plugin añada una pantalla. Propondremos al equipo de Spotube una nueva habilidad `page`, que no excluye a las demás: el plugin declara una página (título e icono), y Spotube reúne las páginas de los plugins instalados en un solo lugar, por ejemplo una entrada **Plugins** en la barra lateral o la tarjeta del plugin clicable (relacionado: [team-spotube/spotube#3194](https://github.com/team-spotube/spotube/issues/3194)). Spotube abre la página en el WebView que los plugins ya usan. TwinScrobble la usaría para **Encontrar a mi gemelo**, y otros plugins para sus propias pantallas. Enviaremos la propuesta después de la versión 0.1.2.
+- **Hecho (0.1.2):** una pestaña **Mi gemelo** en la propia pantalla del plugin (la que se abre con **Iniciar sesión** y, desde la 0.2.0, con el engranaje), con tu gemelo, los artistas en común y la canción de regalo, sin salir del reproductor.
+- **Siguiente: un área "Plugins" en Spotube.** La API de plugins actual (0.3.0) tiene cuatro habilidades (`metadata`, `audio`, `lyrics`, `scrobble`), y ninguna permite que un plugin añada una pantalla. Propondremos al equipo de Spotube una nueva habilidad `page`, que no excluye a las demás: el plugin declara una página (título e icono), y Spotube reúne las páginas de los plugins instalados en un solo lugar, por ejemplo una entrada **Plugins** en la barra lateral o la tarjeta del plugin clicable (relacionado: [team-spotube/spotube#3194](https://github.com/team-spotube/spotube/issues/3194)). Spotube abre la página en el WebView que los plugins ya usan. TwinScrobble la usaría para **Encontrar a mi gemelo**, y otros plugins para sus propias pantallas. La propuesta aún no se ha enviado.
 
 ### Spotify, junto con ListenBrainz y Last.fm *(en diseño)*
 

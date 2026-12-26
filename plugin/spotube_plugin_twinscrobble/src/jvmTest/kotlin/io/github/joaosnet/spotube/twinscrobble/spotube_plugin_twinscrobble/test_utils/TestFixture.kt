@@ -59,9 +59,13 @@ class FakeHttp(var handler: suspend (RecordedRequest) -> HttpResponse = { ok() }
 
 class FakeStorage(initial: Map<String, String> = emptyMap()) : PersistedStorageAPI {
     val values = initial.toMutableMap()
-    override suspend fun putString(key: String, value: String) { values[key] = value }
-    override suspend fun getString(key: String): String? = values[key]
-    override suspend fun remove(key: String) { values.remove(key) }
+    /** Runs before each write or removal: throw or delay here to act as a failing or slow storage. */
+    var onChange: suspend (key: String) -> Unit = {}
+    /** Runs before each read. */
+    var onRead: suspend (key: String) -> Unit = {}
+    override suspend fun putString(key: String, value: String) { onChange(key); values[key] = value }
+    override suspend fun getString(key: String): String? { onRead(key); return values[key] }
+    override suspend fun remove(key: String) { onChange(key); values.remove(key) }
     override suspend fun getKeys(): List<String> = values.keys.toList()
 }
 
@@ -72,17 +76,23 @@ class FakeWebView : WebViewAPI {
     val scripts = mutableListOf<String>()
     var html: String? = null
     var exited = false
+    /** Emit to act as the user closing the window; like the host, nothing is replayed. */
+    val closed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** Runs on each poll, before the answer. */
+    var onTake: suspend () -> Unit = {}
 
     override fun navigateTo(url: String) = Unit
     override fun navigateToHTML(html: String) { this.html = html }
     override suspend fun getCookies(url: String): List<Cookie> = emptyList()
     override suspend fun evaluateJavaScript(script: String): String? {
         scripts += script
+        if (script.contains("twinTake")) onTake()
         return if (script.contains("twinTake")) pageOutbox.removeFirstOrNull() ?: "[]" else "\"ok\""
     }
     override fun urlChangeFlow(): Flow<String> = emptyFlow()
     override fun webviewCreatedFlow(): Flow<Unit> = flowOf(Unit)
     override fun postMessagesFlow(): Flow<String> = bridgeMessages
+    override fun webviewClosedFlow(): Flow<Unit> = closed
     override fun exitWebView() { exited = true }
 
     val updates get() = scripts.filter { it.contains("twinUpdate") }

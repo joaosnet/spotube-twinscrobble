@@ -25,7 +25,7 @@ class RealScrobbleAPI(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            log("Scrobble failed: ${error.message ?: error::class.simpleName}")
+            log("Scrobble failed: unexpected error")
         }
     }
 }

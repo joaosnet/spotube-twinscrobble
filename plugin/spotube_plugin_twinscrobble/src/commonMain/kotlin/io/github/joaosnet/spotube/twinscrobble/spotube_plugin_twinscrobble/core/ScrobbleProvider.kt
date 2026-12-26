@@ -2,6 +2,12 @@ package io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.core
 
 import io.github.joaosnet.spotube.twinscrobble.spotube_plugin_twinscrobble.core.model.PendingScrobble
 
+/**
+ * Fixed text on purpose: an exception from the host can quote the request, and with it a token or
+ * password, so its own message is never logged, stored or shown.
+ */
+const val NETWORK_ERROR = "network error"
+
 /** What happened to one request, from the scrobbler's point of view. */
 sealed interface SendOutcome {
     data object Ok : SendOutcome
@@ -19,20 +25,29 @@ sealed interface SendOutcome {
     data class Rejected(val reason: String) : SendOutcome
 }
 
+/**
+ * One account of a service, with the credentials it had when this was created. A request made
+ * through it can never go out with the token of an account connected later.
+ */
+interface ProviderSession {
+    suspend fun nowPlaying(play: PendingScrobble): SendOutcome
+
+    suspend fun scrobble(plays: List<PendingScrobble>): SendOutcome
+}
+
 /** One scrobbling service (ListenBrainz or Last.fm). */
 interface ScrobbleProvider {
     /** Stable id used for storage keys and logs. */
     val id: String
 
-    /** Largest number of plays accepted in one [scrobble] call. */
+    /** Largest number of plays accepted in one [ProviderSession.scrobble] call. */
     val maxBatch: Int
 
     /** Plays older than this are no longer accepted by the service (null = no limit). */
     val maxAgeSeconds: Long?
 
-    suspend fun isConfigured(): Boolean
-
-    suspend fun nowPlaying(play: PendingScrobble): SendOutcome
-
-    suspend fun scrobble(plays: List<PendingScrobble>): SendOutcome
+    /** The connected account, or null when there is none. */
+    suspend fun session(): ProviderSession?
 }
+
+suspend fun ScrobbleProvider.isConfigured() = session() != null

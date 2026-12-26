@@ -15,6 +15,12 @@ object StorageKeys {
     fun blockedUntil(providerId: String) = "blocked_until.$providerId"
     fun authError(providerId: String) = "auth_error.$providerId"
 
+    /** Last delivery problem ([LastError] as JSON); removed by the next successful request. */
+    fun lastError(providerId: String) = "last_error.$providerId"
+
+    /** "true" while the user has paused this service. */
+    fun paused(providerId: String) = "paused.$providerId"
+
     val LISTENBRAINZ_KEYS = listOf(LB_TOKEN, LB_USER)
     val LASTFM_KEYS = listOf(LASTFM_SESSION, LASTFM_USER, LASTFM_API_KEY, LASTFM_API_SECRET)
 }

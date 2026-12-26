@@ -2,7 +2,7 @@
 
 ## Project
 
-Kotlin Multiplatform Spotube plugin generated from the Spotube plugin template (plugin API 0.2.0). Scrobbles to ListenBrainz and Last.fm through `DualScrobbler`; sign-in runs on `src/loginPage/login.html`. QuickJS (Zipline) rejects `return` inside `try/finally` in suspend lambdas; `PluginRuntimeTest` loads the compiled plugin to catch that.
+Kotlin Multiplatform Spotube plugin generated from the Spotube plugin template (plugin API 0.3.0, Spotube 6.3+). Scrobbles to ListenBrainz and Last.fm through `DualScrobbler`; sign-in and the gear (`CoreAPI.configure`) run on `src/loginPage/login.html`; read `../DESIGN.md` before changing how that page looks or speaks. QuickJS (Zipline) rejects `return` inside `try/finally` in suspend lambdas; `PluginRuntimeTest` loads the compiled plugin to catch that.
 
 ## Build and test
 
